@@ -12,15 +12,16 @@
 - リポジトリ：REN_HP（このディレクトリ直下が Astro プロジェクトのルート）
 
 ## ページ
-HOME / ABOUT / NEWS / HISTORY / ACHIEVEMENTS / CONTACT
+HOME / ABOUT / NEWS / HISTORY / ACHIEVEMENTS / MUSIC / CONTACT
 - プライバシーポリシーは独立ページにせず、CONTACT 内の節（/contact/#privacy）に置く
 - HISTORY の項目が実績に紐づく場合は /achievements/#ID へリンクし、そのモーダルを開く
 
 ## データ管理
 - NEWS：src/content/news/ の Markdown（1記事1ファイル、前書きは title / date / category。分類はカテゴリのみ）
 - サイト名・非公式表記：src/data/site.yaml
-- ライバーのプロフィール（衣装・SNS・タグ・記念日・よくやる配信）：src/data/profile.yaml
-- HISTORY / ACHIEVEMENTS / クレジット：src/data/ の YAML
+- ライバーのプロフィール（衣装・基本情報・SNS・タグ・配信・アンバサダー）：src/data/profile.yaml
+- HOME の設定（配信状況アイコン・カルーセル）：src/data/home.yaml
+- HISTORY / ACHIEVEMENTS / MUSIC / クレジット：src/data/ の YAML
 - 立ち絵（衣装・差分）：src/assets/outfits/（Astro の Image で最適化）
 - その他の静的ファイル：public/
 - 共通レイアウト：src/layouts/BaseLayout.astro
@@ -28,7 +29,7 @@ HOME / ABOUT / NEWS / HISTORY / ACHIEVEMENTS / CONTACT
 
 ## 権利・ガイドライン（必須）
 - 非公式ファンサイト。サイト名・ドメインに「公式」「official」などを使わない
-- フッターに「非公式ファンサイトであり、事務所・ライバー本人とは関係ありません」と明記
+- フッターに「非公式ファンサイトであり、事務所・ライバー本人とは関係ありません」と明記（フッターのない HOME は画面最下部に表示）
 - 公式画像・ロゴは一切使わない（トレース・加工も不可）。立ち絵・背景は絵師に依頼したイラストのみ
 - 公式の紹介文は引用しない（自作の文章＋公式プロフィールへのリンク）
 - 広告・アフィリエイト・投げ銭など収益になるものを置かない
@@ -37,8 +38,10 @@ HOME / ABOUT / NEWS / HISTORY / ACHIEVEMENTS / CONTACT
 
 ## ルール
 - ライブラリは npm で導入し、CDN は使わない
-- prefers-reduced-motion ではアニメーションを止める（HOME は静止画のみ。HISTORY は初期値を縦にし、横を選んだ場合も GSAP を使わず通常の横スクロール）
+- prefers-reduced-motion ではアニメーションを止める（HOME は静止画のみ）
+- HISTORY は縦の年表のみ（年は YEAR1・YEAR2… のドロップダウン、項目のある月ごとに左右交互。立ち絵に動きは付けない）
 - フッターの SNS はライバー本人の SNS（profile.yaml）
+- HOME はスクロールしない1画面（フッターなし。右上に配信状況と SNS、左下にカルーセル、右下に NEWS 3件）
 - スマホ表示にも対応する（スマホでは重い演出を簡易版に）
 - HOME に初期ロード演出は入れない
 - 配信の埋め込みはクリックで読み込む（YouTube は youtube-nocookie.com、Twitch は parent に公開先ドメイン）

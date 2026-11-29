@@ -1,0 +1,35 @@
+---
+// SNS のアイコン（simple-icons の図形データを使用。ビルド時に SVG として埋め込むので外部読み込みはない）
+// 各社のブランドガイドラインに合わせ、ロゴの形は変えずに単色で表示する
+import { siX, siYoutube, siTwitch, siTiktok, siInstagram } from 'simple-icons';
+
+interface Props {
+	service: string;
+	/** アイコンの大きさ（px） */
+	size?: number;
+}
+
+const { service, size = 20 } = Astro.props;
+
+const icons: Record<string, { path: string }> = {
+	x: siX,
+	youtube: siYoutube,
+	twitch: siTwitch,
+	tiktok: siTiktok,
+	instagram: siInstagram,
+};
+const icon = icons[service];
+---
+
+{
+	icon ? (
+		<svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden="true" focusable="false">
+			<path d={icon.path} />
+		</svg>
+	) : (
+		// 対応していないサービスはリンクのアイコン
+		<svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+			<path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1 1M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1" />
+		</svg>
+	)
+}

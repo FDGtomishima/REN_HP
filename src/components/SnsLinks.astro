@@ -1,34 +1,44 @@
 ---
-// SNS へのリンク一覧（埋め込みウィジェットは使わず、通常のリンクにする）
-// TODO: 各社のブランドガイドラインに沿った公式アイコンを用意して、ラベルの前に表示する
+// SNS へのリンク一覧（埋め込みウィジェットは使わず、アイコン付きの通常リンクにする）
+import SnsIcon from './SnsIcon.astro';
+import { SNS_LABELS } from '../lib/sns';
+
 interface Props {
-	items: { service: string; id: string; url: string }[];
-	/** ユーザーIDも表示するか（ABOUT では表示、フッターでは非表示） */
+	items: { service: string; id: string; url: string; label?: string }[];
+	/** ユーザーIDも表示するか（ABOUT では表示） */
 	showId?: boolean;
+	/** アイコンだけを表示するか（ヘッダー・フッター） */
+	iconOnly?: boolean;
+	/** アイコンの大きさ（px） */
+	size?: number;
 }
 
-const { items, showId = false } = Astro.props;
-
-const serviceLabels: Record<string, string> = {
-	youtube: 'YouTube',
-	twitch: 'Twitch',
-	x: 'X',
-	tiktok: 'TikTok',
-	instagram: 'Instagram',
-	other: 'Link',
-};
+const { items, showId = false, iconOnly = false, size = 20 } = Astro.props;
 ---
 
-<ul class="sns-links">
+<ul class:list={['sns-links', { 'is-icon-only': iconOnly }]}>
 	{
-		items.map((item) => (
-			<li>
-				<a href={item.url} target="_blank" rel="noopener noreferrer">
-					<span class="service">{serviceLabels[item.service] ?? item.service}</span>
-					{showId && <span class="id">{item.id}</span>}
-				</a>
-			</li>
-		))
+		items.map((item) => {
+			const serviceName = SNS_LABELS[item.service] ?? item.service;
+			// label（「メイン」など）は ABOUT の表示用。アイコンだけのとき（ヘッダー・フッター）はサービス名を使う
+			const label = iconOnly ? serviceName : (item.label ?? serviceName);
+			return (
+				<li>
+					<a href={item.url} target="_blank" rel="noopener noreferrer" title={iconOnly ? label : undefined}>
+						<SnsIcon service={item.service} size={size} />
+						{iconOnly ? (
+							<span class="visually-hidden">{label}</span>
+						) : (
+							<span class="service">
+								{item.label && <span class="visually-hidden">{serviceName} </span>}
+								{label}
+							</span>
+						)}
+						{showId && <span class="id">{item.id}</span>}
+					</a>
+				</li>
+			);
+		})
 	}
 </ul>
 
@@ -42,11 +52,27 @@ const serviceLabels: Record<string, string> = {
 		list-style: none;
 	}
 
+	.sns-links.is-icon-only {
+		gap: 4px;
+	}
+
 	a {
 		display: inline-flex;
-		align-items: baseline;
+		align-items: center;
 		gap: 8px;
 		color: inherit;
+	}
+
+	.is-icon-only a {
+		justify-content: center;
+		width: 40px;
+		height: 40px;
+		border-radius: 50%;
+		transition: opacity 0.2s;
+	}
+
+	.is-icon-only a:hover {
+		opacity: 0.7;
 	}
 
 	.service {

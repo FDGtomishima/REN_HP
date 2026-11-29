@@ -38,47 +38,93 @@ const site = defineCollection({
 });
 
 // ライバーのプロフィール：src/data/profile.yaml
+const labelValue = z.object({ label: z.string(), value: z.string() });
+const credit = z.object({ name: z.string(), role: z.string().optional() });
 const profile = defineCollection({
 	loader: yamlLoader('src/data/profile.yaml', { mode: 'single' }),
-	schema: z.object({
-		name: z.string(),
-		birthday: z.string().regex(/^\d{2}-\d{2}$/, '誕生日は "MM-DD" 形式で書いてください'),
-		debut: dateString,
-		anniversaries: z.array(z.object({ label: z.string(), date: dateString })).default([]),
-		intro: z.string(),
-		official_profile: z.url(),
-		outfits: z
-			.array(
+	schema: z
+		.object({
+			name: z.string(),
+			height: z.string(),
+			birthday: z.string().regex(/^\d{2}-\d{2}$/, '誕生日は "MM-DD" 形式で書いてください'),
+			anniversary: z.string().regex(/^\d{2}-\d{2}$/, '周年記念日は "MM-DD" 形式で書いてください'),
+			debut: dateString,
+			intro: z.string(),
+			official_profile: z.url(),
+			/** 最初に表示する衣装の id */
+			initial_outfit: z.string(),
+			outfits: z
+				.array(
+					z.object({
+						id: z.string(),
+						name: z.string(),
+						released: dateString,
+						/** お披露目を告知した X のポスト */
+						x_post: z.url().optional(),
+						/** お披露目配信 */
+						debut_stream: z.url().optional(),
+						/** イラスト・Live2D の担当者（name は creators のキー。role は「デザイン」などの補足） */
+						illustration: z.array(credit).min(1),
+						live2d: z.array(credit).default([]),
+						/** 補足（リニューアルなど） */
+						note: z.string().optional(),
+						/** src/assets/ からの相対パス（例：outfits/1st.png） */
+						image: z.string(),
+					}),
+				)
+				.min(1),
+			/** 所属事務所（HOME のアイコンのリンク先。ロゴ画像は使わない） */
+			agency: z.object({ name: z.string(), url: z.url() }),
+			/** 衣装の担当者の X アカウント（名前 → URL） */
+			creators: z.record(z.string(), z.url()).default({}),
+			sns: z.array(
 				z.object({
+					service: z.enum(['youtube', 'twitch', 'x', 'tiktok', 'instagram', 'other']),
+					/** ABOUT での表示名（省略時はサービス名。指定時はアイコンの隣にこの名前だけを出す） */
+					label: z.string().optional(),
 					id: z.string(),
-					name: z.string(),
-					released: dateString,
-					artist: person,
-					/** image は src/assets/ からの相対パス（例：outfits/1st-default.png） */
-					variants: z.array(z.object({ label: z.string(), image: z.string() })).min(1),
+					url: z.url(),
+					/** true なら ABOUT だけに出す（ヘッダー・フッターには出さない） */
+					about_only: z.boolean().default(false),
 				}),
-			)
-			.min(1),
-		sns: z.array(
-			z.object({
-				service: z.enum(['youtube', 'twitch', 'x', 'tiktok', 'instagram', 'other']),
-				id: z.string(),
-				url: z.url(),
+			),
+			live_check: z.object({
+				youtube_channel_id: z.string().optional(),
+				twitch_login: z.string().optional(),
 			}),
-		),
-		live_check: z.object({
-			youtube_channel_id: z.string().optional(),
-			twitch_login: z.string().optional(),
+			/** ファンマーク（基本情報に表示） */
+			fan_mark: z.string().optional(),
+			tags: z.array(labelValue).default([]),
+			/** その他の項目（url があればリンクにする） */
+			extras: z.array(labelValue.extend({ url: z.url().optional() })).default([]),
+			games: z
+				.array(
+					z.object({
+						title: z.string(),
+						description: z.string(),
+						details: z.array(labelValue).default([]),
+					}),
+				)
+				.default([]),
+			other_games: z.array(z.string()).default([]),
+			ambassador: z
+				.object({
+					title: z.string(),
+					description: z.string(),
+					url: z.url(),
+					url_label: z.string(),
+					members: z.array(
+						z.object({
+							year: z.number().int(),
+							names: z.array(z.union([z.string(), person])),
+						}),
+					),
+				})
+				.optional(),
+		})
+		.refine((p) => p.outfits.some((o) => o.id === p.initial_outfit), {
+			message: 'initial_outfit には outfits の id のどれかを書いてください',
 		}),
-		tags: z.object({
-			stream: z.string(),
-			fanart: z.string(),
-			fan_name: z.string(),
-		}),
-		frequent_streams: z
-			.array(z.object({ title: z.string(), description: z.string(), example: z.url().optional() }))
-			.default([]),
-	}),
 });
 
 // 年表：src/data/history.yaml
@@ -122,4 +168,41 @@ const credits = defineCollection({
 	}),
 });
 
-export const collections = { news, site, profile, history, achievements, credits };
+// HOME の設定：src/data/home.yaml
+const home = defineCollection({
+	loader: yamlLoader('src/data/home.yaml', { mode: 'single' }),
+	schema: z.object({
+		/** 配信状況アイコンの画像（src/assets/ からの相対パス） */
+		live_icon: z.string(),
+		/** カルーセルが入れ替わるまでの秒数 */
+		carousel_interval: z.number().positive().default(6),
+		carousel: z
+			.array(
+				z.object({
+					label: z.string().optional(),
+					title: z.string(),
+					text: z.string().optional(),
+					image: z.string().optional(),
+					url: z.string().optional(),
+				}),
+			)
+			.min(1),
+	}),
+});
+
+// MUSIC：src/data/music.yaml
+const youtubeUrl = z
+	.url()
+	.refine((u) => /^https:\/\/(www\.youtube\.com\/watch\?v=|youtu\.be\/)[\w-]{11}/.test(u), {
+		message: 'url は YouTube の動画 URL（https://www.youtube.com/watch?v=… または https://youtu.be/…）で書いてください',
+	});
+const music = defineCollection({
+	loader: yamlLoader('src/data/music.yaml', { mode: 'list' }),
+	schema: z.object({
+		title: z.string(),
+		url: youtubeUrl,
+		performers: z.array(person).min(1),
+	}),
+});
+
+export const collections = { news, site, profile, history, achievements, credits, home, music };

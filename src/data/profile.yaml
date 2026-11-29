@@ -1,41 +1,148 @@
 # ライバーのプロフィール（ABOUT・HOME の配信中判定・HISTORY の周年計算で使う）
-# すべてダミーデータ。紹介文は自作の文章にし、公式の紹介文は引用しない
-name: ○○ ○○
-birthday: "03-14"
-debut: "2024-04-01"
-anniversaries:
-  - { label: 初配信, date: "2024-04-01" }
-  - { label: 登録者10万人, date: "2025-02-11" }
+# 紹介文・説明文は自作の文章にし、公式の紹介文は引用しない
+# 「ダミー」と書いてあるものは本番の情報が揃ったら差し替える
+name: 如月れん
+
+# ---------- プロフィール：基本情報 ----------
+height: 165cm
+birthday: "05-05"
+# 周年記念日（毎年この日）
+anniversary: "10-18"
+# 初配信日。HISTORY の周年の区切りにも使う
+debut: "2020-10-18"
 intro: |
   ここに自分で書いた紹介文が入ります。（ダミー）
   改行もそのまま反映されます。
 official_profile: https://example.com/talents/xxxx
+fan_mark: ⏰
+
+# ---------- プロフィール：衣装 ----------
+# 上から順にセレクトリストへ並ぶ。initial_outfit の衣装を最初に表示する
+# image は src/assets/ からの相対パス（上半身・背景透過・800×800。第5衣装の構図に合わせて顔の位置と大きさをそろえる）
+# 注意：現在の立ち絵は運営者の判断で仮に使用している公式の立ち絵。仕様書のガイドラインでは公式画像は使用不可のため、公開前に差し替えること
+# illustration / live2d は担当者の名前（creators に X があればアイコン付きのリンクになる）。role は補足（デザイン・リニューアルなど）
+initial_outfit: 3rd
 outfits:
   - id: 1st
     name: 初期衣装
-    released: "2024-04-01"
-    artist: { name: ○○（絵師）, url: https://x.com/zzzz }
-    variants:
-      - { label: 通常, image: outfits/1st-default.svg }
-      - { label: 笑顔, image: outfits/1st-smile.svg }
+    released: "2020-10-18"
+    x_post: https://x.com/ren_kisaragi__/status/1317702515245281280
+    debut_stream: https://www.youtube.com/watch?v=e26gXLbw9y4
+    illustration: [{ name: 東西 }]
+    live2d: [{ name: 不明 }]
+    image: outfits/1st.png
   - id: 2nd
-    name: 夏衣装
-    released: "2025-07-20"
-    artist: { name: △△（絵師）, url: https://x.com/wwww }
-    variants:
-      - { label: 通常, image: outfits/2nd-default.svg }
+    name: 堕天使
+    released: "2021-02-06"
+    x_post: https://x.com/ren_kisaragi__/status/1357945983892561923
+    debut_stream: https://www.youtube.com/watch?v=2j_qhxpASk8
+    illustration: [{ name: 東西 }]
+    live2d: [{ name: 白沢飾音 }, { name: なちく, role: リニューアル }]
+    note: 2023.07.05 にリニューアル
+    image: outfits/2nd.png
+  - id: 3rd
+    name: スーツ
+    released: "2021-11-03"
+    x_post: https://x.com/ren_kisaragi__/status/1455803362897588226
+    debut_stream: https://www.youtube.com/watch?v=KcHOZCmjxi4
+    illustration: [{ name: 東西 }]
+    live2d: [{ name: 白沢飾音 }]
+    image: outfits/3rd.png
+  - id: 4th
+    name: 和風スチームパンク
+    released: "2022-08-21"
+    x_post: https://x.com/ren_kisaragi__/status/1561326529983836160
+    debut_stream: https://www.youtube.com/watch?v=WKbFIdaqExc
+    illustration: [{ name: 東西 }, { name: まや, role: デザイン }]
+    live2d: [{ name: 白沢飾音 }]
+    image: outfits/4th.png
+  - id: 5th
+    name: 制服
+    released: "2024-06-17"
+    x_post: https://x.com/ren_kisaragi__/status/1802661737176658123
+    debut_stream: https://www.youtube.com/watch?v=hyUXXXmFLQ4
+    illustration: [{ name: 東西 }]
+    live2d: [{ name: 白沢飾音 }]
+    image: outfits/5th.png
+  - id: 1st-remake
+    name: 初期衣装リメイク
+    released: "2026-08-17"
+    x_post: https://x.com/ren_kisaragi__/status/2089341025282306255
+    debut_stream: https://www.youtube.com/watch?v=16k5Uy1D8-0
+    illustration: [{ name: 東西 }]
+    live2d: [{ name: なちく }]
+    image: outfits/1st-remake.png
+
+# 所属事務所（HOME の右上にアイコン付きのリンクを置く。公式ロゴは使わず汎用のアイコンにする）
+agency: { name: ぶいすぽっ！, url: https://vspo.jp/ }
+
+# 衣装の担当者の X アカウント
+creators:
+  東西: https://x.com/TZpoppin_phl95
+  白沢飾音: https://x.com/ShirasawaKazane
+  なちく: https://x.com/nachiku
+  まや: https://x.com/maya_fa_
+
+# ---------- プロフィール：SNS ----------
+# この順で ABOUT に並ぶ。about_only: true のものは ABOUT だけに出す（ヘッダー・フッターには出さない）
+# label は ABOUT でアイコンの隣に出す名前（X は「メイン」「サブ」だけにする）
 sns:
-  - { service: youtube, id: "@xxxx", url: https://www.youtube.com/@xxxx }
-  - { service: twitch, id: xxxx, url: https://www.twitch.tv/xxxx }
-  - { service: x, id: "@xxxx", url: https://x.com/xxxx }
+  - { service: x, label: メイン, id: "@ren_kisaragi__", url: https://x.com/ren_kisaragi__ }
+  - { service: x, label: サブ, id: "@sleeping_ren", url: https://x.com/sleeping_ren, about_only: true }
+  - { service: youtube, id: "@ren_kisaragi__", url: https://www.youtube.com/@ren_kisaragi__ }
+  - { service: twitch, id: ren_kisaragi__, url: https://www.twitch.tv/ren_kisaragi__ }
 live_check:
   youtube_channel_id: UCxxxxxxxxxxxx
-  twitch_login: xxxx
+  twitch_login: ren_kisaragi__
+
+# ---------- プロフィール：タグ・その他 ----------
+# タグは X の検索結果へのリンクにする。extras は url があればリンクにする
 tags:
-  stream: "#○○配信"
-  fanart: "#○○アート"
-  fan_name: ○○さん
-frequent_streams:
-  - { title: 雑談, description: リスナーとのんびり話す配信です。（ダミー）, example: https://www.youtube.com/watch?v=xxxx }
-  - { title: 歌枠, description: リクエスト曲などを歌う配信です。（ダミー）, example: https://www.youtube.com/watch?v=yyyy }
-  - { title: ゲーム, description: FPS を中心にいろいろなゲームを遊ぶ配信です。（ダミー）, example: https://www.youtube.com/watch?v=zzzz }
+  - { label: 配信タグ, value: "#放れん送" }
+  - { label: ファンアート, value: "#れん絡帳" }
+  - { label: ファンネーム, value: "#れん帯責任" }
+  - { label: ボイス, value: "#れん声" }
+  - { label: サムネ, value: "#サムネ作れん" }
+extras:
+  - { label: メンバーシップ, value: れん帯保証人 }
+  - { label: マスコット, value: にゃんじゅう, url: https://x.com/ren_kisaragi__/status/1522180730733744130 }
+
+# ---------- 配信 ----------
+# 主なゲームタイトル。details は「項目：内容」の一覧。others はその他のタイトル名
+games:
+  - title: ストリートファイター6
+    description: |
+      彼女が最も多く配信しているゲームタイトル。その実力は確かなもので、メインキャラのJPを使用してMR2000に到達している。
+      ランクマ中はガチ炊きするという理由で、ランクマ配信はほぼしない。
+    details:
+      - { label: 使用キャラ, value: "[C]JP、[M]ヴァイパー" }
+      - { label: あだ名, value: 殺人マシーン、PPP（パーフェクトパリィプリンセス） }
+  - title: ポケモンチャンピオンズ
+    description: |
+      ポケモンを2匹同時に場に出して戦う“ダブルバトル”をメインで配信を行なっている。ストリーマー大会に2回出場し、どちらも優勝した。
+    details:
+      - { label: 師匠, value: ビエラ }
+      - { label: 好きなポケモン, value: ペリッパー }
+  - title: グランド・セフト・オート（GTA）
+    description: |
+      ストリーマーが集うサーバーで複数回に渡って参加しており、毎回新たな出会いや絆が生まれている。
+  - title: APEX LEGENDS
+    description: |
+      コラボ配信で未経験者と一緒にすることが多い。たまにストリーマー大会にも出場している。
+other_games:
+  - VALORANT
+  - 雀魂
+  - RUST
+  - スト6以外の格闘ゲームタイトル
+
+# ---------- SFL公式応援アンバサダー ----------
+# members の url は本人の公開SNS（任意）。画像は載せない
+ambassador:
+  title: SFL公式応援アンバサダー
+  description: |
+    2025年からぶいすぽっ！と SFL（ストリートファイターリーグ）のコラボにてSFL公式応援アンバサダーに就任。
+  url: https://sf.esports.capcom.com/sfl/
+  url_label: SFL ホームページ
+  members:
+    - { year: 2025, names: [如月れん, 甘結もか, 蝶屋はなび] }
+    - { year: 2026, names: [如月れん, 甘結もか, 蝶屋はなび, 神成きゅぴ, 藍沢エマ] }

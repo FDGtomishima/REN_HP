@@ -1,0 +1,15 @@
+# MUSIC：歌ってみた・オリジナル曲などの動画（上から順に並ぶ）
+# url は YouTube の動画 URL（サムネイルは動画から自動で表示）。performers は出演者
+# 他のライバーは名前と公開SNSへのリンク（url・任意）のみ。画像は載せない
+- title: 歌ってみた 曲名A（ダミー）
+  url: https://www.youtube.com/watch?v=aaaaaaaaaaa
+  performers: [{ name: 如月れん }]
+- title: 歌ってみた 曲名B（ダミー）
+  url: https://www.youtube.com/watch?v=bbbbbbbbbbb
+  performers: [{ name: 如月れん }, { name: ○○○○, url: https://x.com/xxxx }]
+- title: オリジナル曲 曲名C（ダミー）
+  url: https://www.youtube.com/watch?v=ccccccccccc
+  performers: [{ name: 如月れん }]
+- title: 歌ってみた 曲名D（ダミー）
+  url: https://www.youtube.com/watch?v=ddddddddddd
+  performers: [{ name: 如月れん }, { name: △△△△ }, { name: □□□□ }]

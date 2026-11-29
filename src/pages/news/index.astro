@@ -1,8 +1,8 @@
 ---
-// NEWS 一覧：新しい順に1行ずつ並べ、カテゴリで絞り込む（記事が増えたらページ送り・RSS を追加する）
+// NEWS 一覧：HOME と同じカードで新しい順に並べ、カテゴリで絞り込む（記事が増えたらページ送り・RSS を追加する）
 // 読みやすさを最優先し、装飾やアニメーションは入れない
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import NewsList from '../../components/NewsList.astro';
+import NewsCards from '../../components/NewsCards.astro';
 import { getSortedNews } from '../../lib/news';
 import { NEWS_CATEGORIES } from '../../content.config';
 
@@ -12,7 +12,7 @@ const categories = NEWS_CATEGORIES.filter((c) => posts.some((p) => p.data.catego
 ---
 
 <BaseLayout title="NEWS">
-	<div class="page container">
+	<div class="page container news-page">
 		<h1 class="page-title">NEWS</h1>
 
 		{
@@ -28,7 +28,7 @@ const categories = NEWS_CATEGORIES.filter((c) => posts.some((p) => p.data.catego
 			)
 		}
 
-		{posts.length > 0 ? <NewsList posts={posts} /> : <p>お知らせはまだありません。</p>}
+		{posts.length > 0 ? <NewsCards posts={posts} /> : <p>お知らせはまだありません。</p>}
 	</div>
 </BaseLayout>
 
@@ -38,7 +38,7 @@ const categories = NEWS_CATEGORIES.filter((c) => posts.some((p) => p.data.catego
 		const filter = document.querySelector('[data-news-filter]');
 		if (!filter) return;
 		const buttons = filter.querySelectorAll<HTMLButtonElement>('[data-filter]');
-		const items = document.querySelectorAll<HTMLElement>('.news-list li[data-category]');
+		const items = document.querySelectorAll<HTMLElement>('.news-cards li[data-category]');
 
 		buttons.forEach((button) => {
 			button.addEventListener('click', () => {
@@ -53,6 +53,11 @@ const categories = NEWS_CATEGORIES.filter((c) => posts.some((p) => p.data.catego
 </script>
 
 <style>
+	/* HOME の NEWS 部分と同じ幅 */
+	.news-page {
+		max-width: 1170px;
+	}
+
 	.filter {
 		display: flex;
 		flex-wrap: wrap;

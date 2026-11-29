@@ -15,9 +15,20 @@ interface Props {
 	ogType?: 'website' | 'article';
 	/** HOME のように、ヘッダーを背景の上に透過表示するか */
 	transparentHeader?: boolean;
+	/** フッターを出さないか（HOME は1画面に収めるので出さない。非公式表記は HOME 側で表示する） */
+	hideFooter?: boolean;
+	/** ヘッダーの SNS アイコンを出さないか（HOME は右上に SNS を置くので出さない） */
+	hideHeaderSns?: boolean;
 }
 
-const { title, description, ogType = 'website', transparentHeader = false } = Astro.props;
+const {
+	title,
+	description,
+	ogType = 'website',
+	transparentHeader = false,
+	hideFooter = false,
+	hideHeaderSns = false,
+} = Astro.props;
 const site = await getSite();
 const pageTitle = title ? `${title} | ${site.name}` : site.name;
 const pageDescription = description ?? site.description;
@@ -32,8 +43,11 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : un
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>{pageTitle}</title>
 		<meta name="description" content={pageDescription} />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
+		{/* タブのアイコン（時計） */}
+		<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+		<link rel="icon" type="image/png" href="/favicon-32.png" sizes="32x32" />
+		<link rel="icon" type="image/png" href="/favicon-192.png" sizes="192x192" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<meta name="generator" content={Astro.generator} />
 
 		{/* SNS でシェアされたときの表示（OGP）。TODO: og:image を用意する */}
@@ -48,10 +62,10 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : un
 		<ClientRouter />
 	</head>
 	<body>
-		<Header siteName={site.shortName} transparent={transparentHeader} />
+		<Header siteName={site.shortName} transparent={transparentHeader} hideSns={hideHeaderSns} />
 		<main>
 			<slot />
 		</main>
-		<Footer />
+		{!hideFooter && <Footer />}
 	</body>
 </html>

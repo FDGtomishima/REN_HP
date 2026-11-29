@@ -8,6 +8,13 @@ export async function getSite() {
 	return entry.data;
 }
 
+/** HOME の設定（src/data/home.yaml） */
+export async function getHome() {
+	const entry = await getEntry('home', 'main');
+	if (!entry) throw new Error('src/data/home.yaml を読み込めません');
+	return entry.data;
+}
+
 /** ライバーのプロフィール（src/data/profile.yaml） */
 export async function getProfile() {
 	const entry = await getEntry('profile', 'main');

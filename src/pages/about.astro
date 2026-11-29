@@ -1,172 +1,343 @@
 ---
 // ABOUT：src/data/profile.yaml から生成するプロフィール
-// 並び：立ち絵 → 衣装選択 → 紹介文 → 基本情報 → SNS → タグ → よくやる配信
+// 3つのカテゴリに分けて、それぞれを帯（背景色の切り替え）と見出しで区切る
+// ページを開くと最初からプロフィールが表示される（ページ名の見出しは画面には出さない）
+//   1. プロフィール：立ち絵（衣装は衣装の情報の欄のセレクトリストで切り替え）と衣装の情報、基本情報・SNS・タグ
+//   2. 配信：主なゲームタイトル
+//   3. SFL公式応援アンバサダー：活動の説明とメンバー
 import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SnsLinks from '../components/SnsLinks.astro';
+import SnsIcon from '../components/SnsIcon.astro';
 import { getProfile } from '../lib/site';
 import { getAsset } from '../lib/assets';
+import { formatYmd } from '../lib/format';
 
 const profile = await getProfile();
+const { outfits, initial_outfit: initialOutfit, ambassador, creators } = profile;
 
-// 衣装はお披露目日の新しい順に並べ、最新の衣装を初期表示にする
-const outfits = [...profile.outfits].sort((a, b) => b.released.localeCompare(a.released));
+const monthDay = (mmdd: string) => {
+	const [m, d] = mmdd.split('-').map(Number);
+	return `${m}月${d}日`;
+};
+const [debutY, debutM, debutD] = profile.debut.split('-').map(Number);
 
-const [bMonth, bDay] = profile.birthday.split('-').map(Number);
-const formatYmd = (s: string) => s.replaceAll('-', '.');
-
-const tags = [
-	{ label: '配信タグ', value: profile.tags.stream, searchable: true },
-	{ label: 'ファンアートタグ', value: profile.tags.fanart, searchable: true },
-	{ label: 'ファンネーム', value: profile.tags.fan_name, searchable: false },
-];
 const xSearchUrl = (tag: string) => `https://x.com/search?q=${encodeURIComponent(tag)}`;
+
+// セクションの一覧（見出しの英字・日本語）
+const sections = [
+	{ id: 'profile', en: 'PROFILE', ja: 'プロフィール' },
+	{ id: 'stream', en: 'STREAM', ja: '配信' },
+	...(ambassador ? [{ id: 'ambassador', en: 'SFL AMBASSADOR', ja: ambassador.title }] : []),
+];
+const sectionOf = (id: string) => sections.find((s) => s.id === id)!;
 ---
 
 <BaseLayout title="ABOUT">
-	<div class="page container">
-		<h1 class="page-title">ABOUT</h1>
+	<div class="about">
+		<h1 class="visually-hidden">ABOUT</h1>
 
-		<div class="profile">
-			<!-- 左（スマホでは上）：立ち絵と衣装選択 -->
-			<div class="visual" data-outfits>
-				{
-					outfits.map((outfit, oi) => (
-						<div class="outfit" data-outfit={outfit.id} hidden={oi !== 0}>
-							<div class="stage">
-								{outfit.variants.map((v, vi) => (
-									<Image
-										src={getAsset(v.image)}
-										alt={`${profile.name}（${outfit.name}・${v.label}）`}
-										widths={[320, 480, 640]}
-										sizes="(max-width: 767px) 90vw, 400px"
-										data-variant={vi}
-										hidden={vi !== 0}
-										loading={oi === 0 && vi === 0 ? 'eager' : 'lazy'}
-									/>
-								))}
+		<!-- ========== 1. プロフィール ========== -->
+		<section id="profile" class="band" aria-labelledby="profile-heading">
+			<div class="container">
+				<h2 id="profile-heading" class="section-heading">
+					<span class="en">{sectionOf('profile').en}</span>
+					<span class="ja">{sectionOf('profile').ja}</span>
+				</h2>
+
+				<div class="profile">
+					<!-- 左（スマホでは上）：立ち絵と衣装の情報 -->
+					<div class="visual" data-outfits>
+						<div class="stage">
+							{
+								outfits.map((outfit) => (
+									<div class="outfit-image" data-outfit={outfit.id} hidden={outfit.id !== initialOutfit}>
+										<Image
+											src={getAsset(outfit.image)}
+											alt={`${profile.name}（${outfit.name}）`}
+											widths={[400, 600, 800]}
+											sizes="(max-width: 767px) 90vw, 400px"
+											loading={outfit.id === initialOutfit ? 'eager' : 'lazy'}
+										/>
+									</div>
+								))
+							}
+						</div>
+
+						<!-- 衣装のセレクトリスト：画像と下の衣装の情報をまとめて切り替える -->
+						<dl class="rows outfit-rows outfit-head">
+							<div>
+								<dt>
+									<label for="outfit-select">衣装</label>
+								</dt>
+								<dd>
+									<select id="outfit-select" class="outfit-select" data-outfit-select autocomplete="off">
+										{
+											outfits.map((o) => (
+												<option value={o.id} selected={o.id === initialOutfit}>
+													{o.name}
+												</option>
+											))
+										}
+									</select>
+								</dd>
 							</div>
+						</dl>
+						{
+							outfits.map((outfit) => (
+								<div class="outfit-info" data-outfit={outfit.id} hidden={outfit.id !== initialOutfit}>
+									<dl class="rows outfit-rows">
+										<div>
+											<dt>お披露目日</dt>
+											<dd>
+												<time datetime={outfit.released}>{formatYmd(outfit.released)}</time>
+											</dd>
+										</div>
+										{outfit.x_post && (
+											<div>
+												<dt>X でのポスト</dt>
+												<dd>
+													<a href={outfit.x_post} target="_blank" rel="noopener noreferrer">
+														ポストを見る
+													</a>
+												</dd>
+											</div>
+										)}
+										{outfit.debut_stream && (
+											<div>
+												<dt>お披露目配信</dt>
+												<dd>
+													<a href={outfit.debut_stream} target="_blank" rel="noopener noreferrer">
+														配信を見る
+													</a>
+												</dd>
+											</div>
+										)}
+										{[
+											{ label: 'イラスト', people: outfit.illustration },
+											{ label: 'Live2D', people: outfit.live2d },
+										].map(
+											({ label, people }) =>
+												people.length > 0 && (
+													<div>
+														<dt>{label}</dt>
+														<dd class="credits">
+															{people.map((p) => (
+																<span class="credit">
+																	{p.name}
+																	{p.role && <span class="note">（{p.role}）</span>}
+																	{creators[p.name] && (
+																		<a
+																			class="credit-x"
+																			href={creators[p.name]}
+																			target="_blank"
+																			rel="noopener noreferrer"
+																			title={`${p.name}の X`}
+																		>
+																			<SnsIcon service="x" size={14} />
+																			<span class="visually-hidden">{p.name}の X</span>
+																		</a>
+																	)}
+																</span>
+															))}
+														</dd>
+													</div>
+												),
+										)}
+										{outfit.note && (
+											<div>
+												<dt>補足</dt>
+												<dd>{outfit.note}</dd>
+											</div>
+										)}
+									</dl>
+								</div>
+							))
+						}
+					</div>
 
-							{outfit.variants.length > 1 && (
-								<div class="variants" role="group" aria-label="差分の切り替え">
-									{outfit.variants.map((v, vi) => (
-										<button type="button" data-variant-button={vi} aria-pressed={vi === 0 ? 'true' : 'false'}>
-											{v.label}
-										</button>
-									))}
+					<!-- 右（スマホでは下）：基本情報など -->
+					<div class="info">
+						<p class="name">{profile.name}</p>
+						<p class="intro">{profile.intro}</p>
+						<p class="official">
+							<a href={profile.official_profile} target="_blank" rel="noopener noreferrer">公式プロフィールはこちら</a>
+						</p>
+
+						<h3 class="sub-heading">基本情報</h3>
+						<dl class="rows">
+							<div>
+								<dt>身長</dt>
+								<dd>{profile.height}</dd>
+							</div>
+							<div>
+								<dt>誕生日</dt>
+								<dd>{monthDay(profile.birthday)}</dd>
+							</div>
+							<div>
+								<dt>周年記念日</dt>
+								<dd>{monthDay(profile.anniversary)}</dd>
+							</div>
+							<div>
+								<dt>初配信</dt>
+								<dd>
+									<time datetime={profile.debut}>{`${debutY}年${debutM}月${debutD}日`}</time>
+									<span class="note" data-days-since={profile.debut}></span>
+								</dd>
+							</div>
+							{profile.fan_mark && (
+								<div>
+									<dt>ファンマーク</dt>
+									<dd>{profile.fan_mark}</dd>
 								</div>
 							)}
-
-							<p class="outfit-meta">
-								<span class="outfit-name">{outfit.name}</span>
-								<span>お披露目：<time datetime={outfit.released}>{formatYmd(outfit.released)}</time></span>
-							</p>
-							<p class="artist">
-								イラスト：
-								{outfit.artist.url ? (
-									<a href={outfit.artist.url} target="_blank" rel="noopener noreferrer">
-										{outfit.artist.name}
-									</a>
-								) : (
-									outfit.artist.name
-								)}
-							</p>
-						</div>
-					))
-				}
-
-				{
-					outfits.length > 1 && (
-						<div class="outfit-tabs" role="tablist" aria-label="衣装の選択">
-							{outfits.map((outfit, oi) => (
-								<button type="button" role="tab" data-outfit-tab={outfit.id} aria-selected={oi === 0 ? 'true' : 'false'}>
-									{outfit.id}
-								</button>
-							))}
-						</div>
-					)
-				}
-			</div>
-
-			<!-- 右（スマホでは下）：情報 -->
-			<div class="info">
-				<h2 class="name">{profile.name}</h2>
-
-				<p class="intro">{profile.intro}</p>
-				<p class="official">
-					<a href={profile.official_profile} target="_blank" rel="noopener noreferrer">公式プロフィールはこちら</a>
-				</p>
-
-				<h3>基本情報</h3>
-				<dl class="basic">
-					<div>
-						<dt>誕生日</dt>
-						<dd>{bMonth}月{bDay}日</dd>
-					</div>
-					<div>
-						<dt>デビュー日</dt>
-						<dd>
-							<time datetime={profile.debut}>{formatYmd(profile.debut)}</time>
-							<span class="days" data-days-since={profile.debut}></span>
-						</dd>
-					</div>
-					{
-						profile.anniversaries.map((a) => (
 							<div>
-								<dt>{a.label}</dt>
+								<dt>所属</dt>
 								<dd>
-									<time datetime={a.date}>{formatYmd(a.date)}</time>
+									<a href={profile.agency.url} target="_blank" rel="noopener noreferrer">{profile.agency.name}</a>
 								</dd>
 							</div>
-						))
-					}
-				</dl>
+						</dl>
 
-				<h3>SNS</h3>
-				<SnsLinks items={profile.sns} showId />
+						<h3 class="sub-heading">SNS</h3>
+						<SnsLinks items={profile.sns} showId />
 
-				<h3>タグ</h3>
-				<dl class="tags">
-					{
-						tags.map((t) => (
-							<div>
-								<dt>{t.label}</dt>
-								<dd>
-									{t.searchable ? (
-										<a href={xSearchUrl(t.value)} target="_blank" rel="noopener noreferrer">
-											{t.value}
-										</a>
-									) : (
-										<span>{t.value}</span>
-									)}
-									<button type="button" class="copy" data-copy={t.value}>
-										コピー
-									</button>
-								</dd>
-							</div>
-						))
-					}
-				</dl>
+						{
+							profile.tags.length > 0 && (
+								<>
+									<h3 class="sub-heading">タグ</h3>
+									<dl class="rows">
+										{profile.tags.map((t) => (
+											<div>
+												<dt>{t.label}</dt>
+												<dd>
+													<a href={xSearchUrl(t.value)} target="_blank" rel="noopener noreferrer">
+														{t.value}
+													</a>
+												</dd>
+											</div>
+										))}
+									</dl>
+								</>
+							)
+						}
+
+						{
+							profile.extras.length > 0 && (
+								<>
+									<h3 class="sub-heading">その他</h3>
+									<dl class="rows">
+										{profile.extras.map((e) => (
+											<div>
+												<dt>{e.label}</dt>
+												<dd>
+													{e.url ? (
+														<a href={e.url} target="_blank" rel="noopener noreferrer">
+															{e.value}
+														</a>
+													) : (
+														e.value
+													)}
+												</dd>
+											</div>
+										))}
+									</dl>
+								</>
+							)
+						}
+					</div>
+				</div>
 			</div>
-		</div>
+		</section>
 
-		{
-			profile.frequent_streams.length > 0 && (
-				<section class="streams" aria-labelledby="streams-heading">
-					<h3 id="streams-heading">よくやる配信</h3>
-					<ul class="stream-cards">
-						{profile.frequent_streams.map((s) => (
-							<li>
-								<h4>{s.title}</h4>
-								<p>{s.description}</p>
-								{s.example && (
-									<a href={s.example} target="_blank" rel="noopener noreferrer">
-										代表的な配信を見る
-									</a>
+		<!-- ========== 2. 配信 ========== -->
+		<section id="stream" class="band is-alt" aria-labelledby="stream-heading">
+			<div class="container">
+				<h2 id="stream-heading" class="section-heading">
+					<span class="en">{sectionOf('stream').en}</span>
+					<span class="ja">{sectionOf('stream').ja}</span>
+				</h2>
+
+				<h3 class="sub-heading">主なゲームタイトル</h3>
+				<ul class="games">
+					{
+						profile.games.map((g) => (
+							<li class="game">
+								<h4>{g.title}</h4>
+								<p class="game-text">{g.description.trim()}</p>
+								{g.details.length > 0 && (
+									<dl class="game-details">
+										{g.details.map((d) => (
+											<div>
+												<dt>{d.label}</dt>
+												<dd>{d.value}</dd>
+											</div>
+										))}
+									</dl>
 								)}
 							</li>
-						))}
-					</ul>
+						))
+					}
+					{
+						profile.other_games.length > 0 && (
+							<li class="game is-other">
+								<h4>その他</h4>
+								<ul class="chips">
+									{profile.other_games.map((name) => (
+										<li>{name}</li>
+									))}
+								</ul>
+							</li>
+						)
+					}
+				</ul>
+			</div>
+		</section>
+
+		<!-- ========== 3. SFL公式応援アンバサダー ========== -->
+		{
+			ambassador && (
+				<section id="ambassador" class="band" aria-labelledby="ambassador-heading">
+					<div class="container">
+						<h2 id="ambassador-heading" class="section-heading">
+							<span class="en">{sectionOf('ambassador').en}</span>
+							<span class="ja">{sectionOf('ambassador').ja}</span>
+						</h2>
+
+						<p class="ambassador-text">{ambassador.description.trim()}</p>
+						<p>
+							<a class="outline-button" href={ambassador.url} target="_blank" rel="noopener noreferrer">
+								{ambassador.url_label}
+							</a>
+						</p>
+
+						<h3 class="sub-heading">ぶいすぽっ！× SFL 公式応援アンバサダーメンバー</h3>
+						<dl class="members">
+							{ambassador.members.map((m) => (
+								<div>
+									<dt>{m.year}</dt>
+									<dd>
+										<ul class="chips">
+											{m.names.map((n) => {
+												const member = typeof n === 'string' ? { name: n } : n;
+												return (
+													<li class:list={{ 'is-self': member.name === profile.name }}>
+														{member.url ? (
+															<a href={member.url} target="_blank" rel="noopener noreferrer">
+																{member.name}
+															</a>
+														) : (
+															member.name
+														)}
+													</li>
+												);
+											})}
+										</ul>
+									</dd>
+								</div>
+							))}
+						</dl>
+					</div>
 				</section>
 			)
 		}
@@ -174,64 +345,88 @@ const xSearchUrl = (tag: string) => `https://x.com/search?q=${encodeURIComponent
 </BaseLayout>
 
 <script>
-	// 衣装・差分の切り替え、デビューからの日数、タグのコピー
+	// 衣装の切り替え、初配信からの日数
 	// View Transitions でページが差し替わるため、astro:page-load で毎回登録する
 	document.addEventListener('astro:page-load', () => {
 		const root = document.querySelector<HTMLElement>('[data-outfits]');
 		if (!root) return;
 
-		// 衣装タブ
-		const tabs = root.querySelectorAll<HTMLButtonElement>('[data-outfit-tab]');
-		tabs.forEach((tab) => {
-			tab.addEventListener('click', () => {
-				const id = tab.dataset.outfitTab;
-				tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
-				root.querySelectorAll<HTMLElement>('[data-outfit]').forEach((o) => {
-					o.hidden = o.dataset.outfit !== id;
-				});
+		// 衣装のセレクトリスト：画像と衣装の情報をまとめて切り替える
+		// （再読み込み時にブラウザが選択状態だけを復元することがあるので、最初に一度表示を合わせる）
+		const select = root.querySelector<HTMLSelectElement>('[data-outfit-select]');
+		const showOutfit = () => {
+			root.querySelectorAll<HTMLElement>('[data-outfit]').forEach((el) => {
+				el.hidden = el.dataset.outfit !== select!.value;
 			});
-		});
+		};
+		if (select) {
+			showOutfit();
+			select.addEventListener('change', showOutfit);
+		}
 
-		// 差分ボタン（衣装ごと）
-		root.querySelectorAll<HTMLElement>('[data-outfit]').forEach((outfit) => {
-			const buttons = outfit.querySelectorAll<HTMLButtonElement>('[data-variant-button]');
-			buttons.forEach((button) => {
-				button.addEventListener('click', () => {
-					const index = button.dataset.variantButton;
-					buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
-					outfit.querySelectorAll<HTMLElement>('[data-variant]').forEach((img) => {
-						img.hidden = img.dataset.variant !== index;
-					});
-				});
-			});
-		});
-
-		// デビューからの日数（閲覧時に計算）
+		// 初配信からの日数（閲覧時に計算）
 		document.querySelectorAll<HTMLElement>('[data-days-since]').forEach((el) => {
 			const [y, m, d] = el.dataset.daysSince!.split('-').map(Number);
 			const start = new Date(y, m - 1, d);
 			const today = new Date();
 			today.setHours(0, 0, 0, 0);
 			const days = Math.round((today.getTime() - start.getTime()) / 86_400_000);
-			if (days >= 0) el.textContent = `（デビューから ${days.toLocaleString()} 日）`;
-		});
-
-		// タグのコピー
-		document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((button) => {
-			button.addEventListener('click', async () => {
-				try {
-					await navigator.clipboard.writeText(button.dataset.copy!);
-					button.textContent = 'コピーしました';
-				} catch {
-					button.textContent = 'コピーできませんでした';
-				}
-				setTimeout(() => (button.textContent = 'コピー'), 2000);
-			});
+			if (days >= 0) el.textContent = `（初配信から ${days.toLocaleString()} 日）`;
 		});
 	});
 </script>
 
 <style>
+	/* このページの差し色（HOME の NEWS と同じ色） */
+	.about {
+		--about-accent: #be2152;
+		padding-top: var(--header-height);
+	}
+
+	/* ---------- カテゴリの帯 ---------- */
+	.band {
+		padding-block: 72px 88px;
+		background: var(--color-surface);
+	}
+
+	.band.is-alt {
+		border-block: 1px solid var(--color-line);
+		background: var(--color-bg);
+	}
+
+	.band:last-child {
+		padding-bottom: 104px;
+	}
+
+	.section-heading {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		margin: 0 0 40px;
+		padding-left: 16px;
+		border-left: 6px solid var(--about-accent);
+		line-height: 1.2;
+	}
+
+	.section-heading .en {
+		font-size: clamp(1.5rem, 3.5vw, 2rem);
+		letter-spacing: 0.12em;
+	}
+
+	.section-heading .ja {
+		color: var(--about-accent);
+		font-size: 0.875rem;
+		letter-spacing: 0.08em;
+	}
+
+	.sub-heading {
+		margin: 40px 0 12px;
+		padding-bottom: 6px;
+		border-bottom: 2px solid var(--color-text);
+		font-size: 1rem;
+	}
+
+	/* ---------- 1. プロフィール ---------- */
 	/* PC：左に立ち絵・右に情報 */
 	.profile {
 		display: grid;
@@ -241,101 +436,114 @@ const xSearchUrl = (tag: string) => `https://x.com/search?q=${encodeURIComponent
 	}
 
 	.stage {
-		aspect-ratio: 2 / 3;
+		position: relative;
+		aspect-ratio: 1 / 1;
 		background: var(--color-line);
 		border-radius: 8px;
 		overflow: hidden;
 	}
 
-	.stage :global(img) {
+	.outfit-image,
+	.outfit-image :global(img) {
 		width: 100%;
 		height: 100%;
+	}
+
+	.outfit-image :global(img) {
 		object-fit: contain;
 	}
 
-	.stage :global(img[hidden]) {
+	.outfit-image[hidden],
+	.outfit-info[hidden] {
 		display: none;
 	}
 
-	.variants,
-	.outfit-tabs {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-	}
-
-	.variants {
-		margin-top: 12px;
-	}
-
-	.outfit-tabs {
-		margin-top: 16px;
-	}
-
-	.variants button,
-	.outfit-tabs button,
-	.copy {
-		padding: 4px 14px;
+	/* 衣装のセレクトリスト（衣装の情報の「衣装」の欄） */
+	.outfit-select {
+		max-width: 100%;
+		padding: 6px 36px 6px 14px;
 		border: 1px solid var(--color-line);
 		border-radius: 999px;
-		background: var(--color-surface);
-		color: inherit;
+		background:
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231f1f1f' stroke-width='2'/%3E%3C/svg%3E")
+				no-repeat right 14px center,
+			var(--color-surface);
+		color: var(--color-text);
 		font: inherit;
-		font-size: 0.875rem;
+		font-weight: 700;
+		appearance: none;
 		cursor: pointer;
 	}
 
-	.variants button[aria-pressed='true'],
-	.outfit-tabs button[aria-selected='true'] {
-		border-color: var(--color-accent);
-		background: var(--color-accent);
-		color: #fff;
+	.outfit-head {
+		margin-top: 16px;
 	}
 
-	.outfit-meta {
-		display: flex;
-		flex-wrap: wrap;
+	.outfit-head div {
+		align-items: center;
+	}
+
+	/* 担当者：名前の隣に X アイコン */
+	.credits {
 		gap: 4px 16px;
-		margin: 12px 0 0;
-		font-size: 0.875rem;
 	}
 
-	.outfit-name {
-		font-weight: 700;
+	.credit {
+		display: inline-flex;
+		align-items: center;
+		gap: 2px;
 	}
 
-	.artist {
-		margin: 4px 0 0;
-		color: var(--color-muted);
-		font-size: 0.8125rem;
+	.credit-x {
+		display: inline-grid;
+		place-items: center;
+		width: 26px;
+		height: 26px;
+		margin-left: 2px;
+		border-radius: 50%;
+		color: var(--color-text);
+		transition: background-color 0.2s;
+	}
+
+	.credit-x:hover {
+		background: var(--color-line);
+	}
+
+	.outfit-rows {
+		font-size: 0.9375rem;
 	}
 
 	.name {
 		margin: 0 0 16px;
 		font-size: 2rem;
+		font-weight: 700;
 		letter-spacing: 0.08em;
 	}
 
 	.intro {
+		margin: 0;
 		white-space: pre-line;
 	}
 
-	h3 {
-		margin: 32px 0 8px;
-		font-size: 1rem;
+	.official {
+		margin: 8px 0 0;
+		font-size: 0.875rem;
 	}
 
-	.basic,
-	.tags {
+	.info .sub-heading:first-of-type {
+		margin-top: 32px;
+	}
+
+	/* 「項目：内容」の行 */
+	.rows {
 		margin: 0;
 	}
 
-	.basic div,
-	.tags div {
+	.rows div {
 		display: grid;
-		grid-template-columns: 9em 1fr;
+		grid-template-columns: 8em 1fr;
 		gap: 8px;
-		padding-block: 6px;
+		padding-block: 8px;
 		border-bottom: 1px solid var(--color-line);
 	}
 
@@ -351,47 +559,142 @@ const xSearchUrl = (tag: string) => `https://x.com/search?q=${encodeURIComponent
 		margin: 0;
 	}
 
-	.days {
+	.note {
 		color: var(--color-muted);
 		font-size: 0.875rem;
 	}
 
-	.copy {
-		padding: 0 10px;
-		font-size: 0.75rem;
-	}
-
-	.streams {
-		margin-top: 56px;
-	}
-
-	.stream-cards {
+	/* ---------- 2. 配信 ---------- */
+	.games {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-		gap: 16px;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 20px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 
-	.stream-cards li {
-		padding: 20px;
+	.game {
+		padding: 24px 28px;
 		border: 1px solid var(--color-line);
+		border-top: 4px solid var(--about-accent);
 		border-radius: 8px;
 		background: var(--color-surface);
 	}
 
-	.stream-cards h4 {
-		margin: 0 0 4px;
+	/* 最も多く配信しているタイトル（先頭）は横幅いっぱいに */
+	.game:first-child {
+		grid-column: 1 / -1;
 	}
 
-	.stream-cards p {
+	.game h4 {
 		margin: 0 0 8px;
-		font-size: 0.9375rem;
+		font-size: 1.125rem;
 	}
 
-	/* スマホ：縦並び */
+	.game-text {
+		margin: 0;
+		font-size: 0.9375rem;
+		white-space: pre-line;
+	}
+
+	.game-details {
+		margin: 16px 0 0;
+		padding: 12px 16px;
+		border-radius: 6px;
+		background: var(--color-bg);
+		font-size: 0.875rem;
+	}
+
+	.game-details div {
+		display: grid;
+		grid-template-columns: 8em 1fr;
+		gap: 8px;
+	}
+
+	.game-details div + div {
+		margin-top: 4px;
+	}
+
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.chips li {
+		padding: 2px 14px;
+		border: 1px solid var(--color-line);
+		border-radius: 999px;
+		background: var(--color-surface);
+		font-size: 0.875rem;
+	}
+
+	/* ---------- 3. SFL公式応援アンバサダー ---------- */
+	.ambassador-text {
+		margin: 0 0 20px;
+		white-space: pre-line;
+	}
+
+	.outline-button {
+		display: inline-block;
+		padding: 10px 28px;
+		border: 2px solid var(--about-accent);
+		border-radius: 999px;
+		color: var(--about-accent);
+		font-weight: 700;
+		text-decoration: none;
+		transition:
+			background-color 0.2s,
+			color 0.2s;
+	}
+
+	.outline-button:hover,
+	.outline-button:focus-visible {
+		background: var(--about-accent);
+		color: #fff;
+	}
+
+	.members {
+		margin: 0;
+	}
+
+	.members div {
+		display: grid;
+		grid-template-columns: 5em 1fr;
+		align-items: center;
+		gap: 12px;
+		padding-block: 12px;
+		border-bottom: 1px solid var(--color-line);
+	}
+
+	.members dt {
+		color: var(--color-text);
+		font-size: 1.125rem;
+		font-weight: 700;
+	}
+
+	.members .chips li {
+		background: var(--color-bg);
+	}
+
+	/* ライバー本人は差し色で目立たせる */
+	.members .chips li.is-self {
+		border-color: var(--about-accent);
+		background: var(--about-accent);
+		color: #fff;
+		font-weight: 700;
+	}
+
+	/* ---------- スマホ：縦並び ---------- */
 	@media (max-width: 767px) {
+		.band {
+			padding-block: 56px 64px;
+		}
+
 		.profile {
 			grid-template-columns: 1fr;
 			gap: 32px;
@@ -399,12 +702,30 @@ const xSearchUrl = (tag: string) => `https://x.com/search?q=${encodeURIComponent
 
 		.visual {
 			max-width: 360px;
+			width: 100%;
+			margin-inline: auto;
 		}
 
-		.basic div,
-		.tags div {
+		.games {
+			grid-template-columns: 1fr;
+		}
+
+		.game {
+			padding: 20px;
+		}
+
+		.rows div {
+			grid-template-columns: 6.5em 1fr;
+		}
+
+		.game-details div {
 			grid-template-columns: 1fr;
 			gap: 0;
+		}
+
+		.members div {
+			grid-template-columns: 1fr;
+			gap: 8px;
 		}
 	}
 </style>

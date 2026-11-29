@@ -1,0 +1,172 @@
+---
+// MUSIC：歌ってみた・オリジナル曲などの動画を2列のカードで並べる（src/data/music.yaml）
+// - カード：サムネイル（押すと YouTube の動画へ移動）、曲名、出演
+// - 他のライバーは名前と公開SNSへのリンクのみ（画像は載せない）
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { youtubeThumbnail } from '../lib/youtube';
+
+const songs = (await getCollection('music')).map((e) => e.data);
+---
+
+<BaseLayout title="MUSIC">
+	<div class="page container music">
+		<h1 class="page-title">MUSIC</h1>
+
+		<ul class="cards">
+			{
+				songs.map((song) => (
+					<li class="card">
+						<a class="thumb" href={song.url} target="_blank" rel="noopener noreferrer">
+							<img src={youtubeThumbnail(song.url)} alt="" width="480" height="360" loading="lazy" decoding="async" />
+							<span class="play" aria-hidden="true" />
+							<span class="visually-hidden">{song.title}（YouTube で見る）</span>
+						</a>
+						<div class="card-body">
+							<h2 class="card-title">{song.title}</h2>
+							<dl class="performers">
+								<dt>出演</dt>
+								<dd>
+									<ul>
+										{song.performers.map((p) => (
+											<li>
+												{p.url ? (
+													<a href={p.url} target="_blank" rel="noopener noreferrer">
+														{p.name}
+													</a>
+												) : (
+													p.name
+												)}
+											</li>
+										))}
+									</ul>
+								</dd>
+							</dl>
+						</div>
+					</li>
+				))
+			}
+		</ul>
+	</div>
+</BaseLayout>
+
+<style>
+	.music {
+		--music-accent: #be2152;
+		max-width: 1080px;
+	}
+
+	/* 2列のカード（スマホは1列） */
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 28px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.card {
+		border: 1px solid var(--color-line);
+		border-radius: 10px;
+		background: var(--color-surface);
+		overflow: hidden;
+	}
+
+	/* サムネイル：YouTube の画像（4:3）を 16:9 に切り抜いて表示 */
+	.thumb {
+		position: relative;
+		display: block;
+		aspect-ratio: 16 / 9;
+		background: #222;
+		overflow: hidden;
+	}
+
+	.thumb img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: scale 0.3s;
+	}
+
+	.thumb:hover img,
+	.thumb:focus-visible img {
+		scale: 1.04;
+	}
+
+	/* 再生ボタン風の印 */
+	.play {
+		position: absolute;
+		inset: 50% auto auto 50%;
+		width: 64px;
+		height: 44px;
+		border-radius: 12px;
+		background: rgb(0 0 0 / 0.65);
+		translate: -50% -50%;
+		transition: background-color 0.2s;
+	}
+
+	.play::before {
+		content: '';
+		position: absolute;
+		inset: 50% auto auto 54%;
+		border-block: 9px solid transparent;
+		border-left: 15px solid #fff;
+		translate: -50% -50%;
+	}
+
+	.thumb:hover .play,
+	.thumb:focus-visible .play {
+		background: var(--music-accent);
+	}
+
+	.card-body {
+		padding: 16px 20px 18px;
+	}
+
+	.card-title {
+		margin: 0 0 8px;
+		font-size: 1.0625rem;
+		line-height: 1.5;
+	}
+
+	.performers {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 12px;
+		margin: 0;
+		font-size: 0.875rem;
+	}
+
+	.performers dt {
+		padding: 0 10px;
+		border-radius: 999px;
+		background: var(--music-accent);
+		color: #fff;
+		font-size: 0.75rem;
+		font-weight: 700;
+		line-height: 1.9;
+		align-self: start;
+		margin-top: 2px;
+	}
+
+	.performers dd {
+		margin: 0;
+	}
+
+	.performers ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 14px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	@media (max-width: 767px) {
+		.cards {
+			grid-template-columns: 1fr;
+			gap: 20px;
+		}
+	}
+</style>

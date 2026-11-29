@@ -19,3 +19,11 @@ export function formatDate(date: Date) {
 export function isoDate(date: Date) {
 	return formatDate(date).replaceAll('.', '-');
 }
+
+/** カテゴリラベルの色（HOME の NEWS カードで使用。白文字が読める濃さにする） */
+export const NEWS_CATEGORY_COLORS: Record<string, string> = {
+	お知らせ: '#5c9a2a',
+	配信予定: '#8a9a1f',
+	グッズ: '#3f9a8a',
+	コラボ: '#b46fb4',
+};

@@ -1,34 +1,143 @@
 ---
-// 共通フッター：非公式表記、ライバーの SNS、プライバシーポリシー（CONTACT 内）へのリンク、コピーライト
+// 共通フッター（明るめの黒の背景・白文字）
+// - 左：各ページへのリンク / 右：SNS アイコン、その下にページトップへ戻るボタン
+// - 最下部：プライバシーポリシー（CONTACT 内）へのリンク、非公式表記、コピーライト
 import SnsLinks from './SnsLinks.astro';
 import { getSite, getProfile } from '../lib/site';
+import { NAV_ITEMS } from '../lib/nav';
+import { pickHeaderSns } from '../lib/sns';
 
 const site = await getSite();
 const profile = await getProfile();
+const sns = pickHeaderSns(profile.sns);
 const year = new Date().getFullYear();
 ---
 
 <footer class="site-footer">
-	<div class="container inner">
-		<SnsLinks items={profile.sns} />
-		<a class="privacy" href="/contact/#privacy">プライバシーポリシー</a>
-		<p class="disclaimer">{site.disclaimer}</p>
-		<p class="copyright"><small>&copy; {year} {site.copyright}</small></p>
+	<div class="inner">
+		<div class="top">
+			<nav class="footer-nav" aria-label="フッターメニュー">
+				<ul>
+					{
+						NAV_ITEMS.map((item) => (
+							<li>
+								<a href={item.href}>{item.label}</a>
+							</li>
+						))
+					}
+				</ul>
+			</nav>
+
+			<div class="side">
+				<SnsLinks items={sns} iconOnly size={22} />
+				<button type="button" class="page-top" data-page-top>
+					<span aria-hidden="true">↑</span> PAGE TOP
+				</button>
+			</div>
+		</div>
+
+		<div class="bottom">
+			<a class="privacy" href="/contact/#privacy">プライバシーポリシー</a>
+			<p class="disclaimer">{site.disclaimer}</p>
+			<p class="copyright"><small>&copy; {year} {site.copyright}</small></p>
+		</div>
 	</div>
 </footer>
 
+<script>
+	// ページトップへ戻る（「視差効果を減らす」設定ではスクロールの動きを付けない）
+	// フッターはページ遷移で差し替わるので、ボタンのクリックはイベント委任で1回だけ登録する
+	document.addEventListener('click', (e) => {
+		if (!(e.target as HTMLElement).closest('[data-page-top]')) return;
+		const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+		// キーボード操作の人のために、フォーカスをページ先頭（トップページへのアイコン）へ移す
+		document.querySelector<HTMLElement>('.home-icon')?.focus({ preventScroll: true });
+	});
+</script>
+
 <style>
 	.site-footer {
-		padding-block: 40px;
-		border-top: 1px solid var(--color-line);
+		--footer-muted: rgb(255 255 255 / 0.65);
+		background: #2b2b2e;
+		color: #fff;
 		font-size: 0.875rem;
 	}
 
 	.inner {
+		max-width: 1170px;
+		margin-inline: auto;
+		padding: 48px var(--gutter) 32px;
+	}
+
+	.top {
+		display: flex;
+		justify-content: space-between;
+		align-items: flex-start;
+		gap: 32px;
+	}
+
+	.footer-nav ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px 32px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.footer-nav a {
+		color: inherit;
+		font-weight: 700;
+		letter-spacing: 0.12em;
+		text-decoration: none;
+	}
+
+	.footer-nav a:hover {
+		text-decoration: underline;
+		text-underline-offset: 6px;
+	}
+
+	.side {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 16px;
+	}
+
+	.page-top {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		padding: 8px 20px;
+		border: 1px solid rgb(255 255 255 / 0.6);
+		border-radius: 999px;
+		background: none;
+		color: inherit;
+		font: inherit;
+		font-size: 0.8125rem;
+		font-weight: 700;
+		letter-spacing: 0.12em;
+		cursor: pointer;
+		transition:
+			background-color 0.2s,
+			color 0.2s;
+	}
+
+	.page-top:hover,
+	.page-top:focus-visible {
+		background: #fff;
+		color: #2b2b2e;
+	}
+
+	.bottom {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 12px;
+		gap: 8px;
+		margin-top: 40px;
+		padding-top: 24px;
+		border-top: 1px solid rgb(255 255 255 / 0.15);
 		text-align: center;
 	}
 
@@ -39,6 +148,23 @@ const year = new Date().getFullYear();
 	.disclaimer,
 	.copyright {
 		margin: 0;
-		color: var(--color-muted);
+		color: var(--footer-muted);
+	}
+
+	/* スマホ：メニューの下に SNS・ページトップを並べる */
+	@media (max-width: 767px) {
+		.top {
+			flex-direction: column;
+			align-items: stretch;
+		}
+
+		.footer-nav ul {
+			display: grid;
+			grid-template-columns: repeat(2, 1fr);
+		}
+
+		.side {
+			align-items: center;
+		}
 	}
 </style>

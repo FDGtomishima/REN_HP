@@ -1,14 +1,15 @@
 ---
-// HISTORY：デビュー日を起点に周年ごとに区切った年表
-// - 上部の周年タブで期間を切り替え（初期表示は現在の周年）
-// - 「縦」「横」のレイアウト切り替え（初期値は画面幅で決め、選んだ方をブラウザに記憶）
-//   横：縦スクロールで右から左へ流れる（GSAP ScrollTrigger）＋左に歩く人物
-//   縦：中央の線に沿ったタイムライン（スクロールでふわっと表示）
-// - 「視差効果を減らす」設定では初期値を縦にし、横を選んでも GSAP を使わず通常の横スクロールにする
+// HISTORY：デビュー日（10月18日）を起点に1年ごとに区切った年表
+// - 上部のドロップダウンで年（YEAR1・YEAR2…）を切り替え（初期表示は今の年）
+// - PC：左に立ち絵（動きなし・スクロールしても左に残る）、右に年表
+// - 年表：中央の線に月（10月→翌年9月）を並べ、各月の項目を左右交互に置く
+// - スマホ：立ち絵を上に置き、年表は線の右側だけに並べる
+import { Image } from 'astro:assets';
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import StreamEmbed from '../components/StreamEmbed.astro';
 import { getProfile } from '../lib/site';
+import { getAsset } from '../lib/assets';
 import { groupByPeriod, todayInJapan } from '../lib/history';
 import { formatYmd } from '../lib/format';
 
@@ -25,326 +26,368 @@ for (const item of entries) {
 
 const today = todayInJapan();
 const { periods, current } = groupByPeriod(profile.debut, entries, today);
+
+/** 期間の最終日（終了日の前日）を "YYYY.MM.DD" で */
+const lastDayOf = (end: string) => {
+	const d = new Date(`${end}T00:00:00Z`);
+	d.setUTCDate(d.getUTCDate() - 1);
+	return formatYmd(d.toISOString().slice(0, 10));
+};
+
+/** その年の立ち絵：期間中（未来の年は今日まで）に最後にお披露目された衣装。なければ最初の衣装 */
+const outfitOf = (start: string, end: string) => {
+	const until = end < today ? end : today;
+	const worn = profile.outfits.filter((o) => o.released < until).sort((a, b) => a.released.localeCompare(b.released));
+	return worn.at(-1) ?? profile.outfits[0];
+};
 ---
 
 <BaseLayout title="HISTORY">
-	<div class="history is-vertical" data-history>
-		<div class="page-head container">
-			<h1 class="page-title">HISTORY</h1>
+	<div class="history" data-history>
+		<div class="container">
+			<div class="page-head">
+				<h1 class="page-title">HISTORY</h1>
 
-			<div class="controls">
-				<div class="period-tabs" role="tablist" aria-label="周年の選択">
-					{
-						periods.map((p) => (
-							<button
-								type="button"
-								role="tab"
-								id={`period-tab-${p.index}`}
-								aria-controls={`period-${p.index}`}
-								aria-selected={p.index === current ? 'true' : 'false'}
-								data-period-tab={p.index}
-								data-start={p.start}
-								data-end={p.end}
-							>
-								{p.label}
-							</button>
-						))
-					}
-				</div>
-
-				<div class="layout-switch" role="group" aria-label="レイアウトの切り替え">
-					<button type="button" data-layout="vertical" aria-pressed="true">縦</button>
-					<button type="button" data-layout="horizontal" aria-pressed="false">横</button>
-				</div>
+				<label class="year-select">
+					<span class="visually-hidden">年を選ぶ</span>
+					<select data-year-select autocomplete="off">
+						{
+							periods.map((p) => (
+								<option value={p.index} selected={p.index === current} data-start={p.start} data-end={p.end}>
+									{p.label}
+								</option>
+							))
+						}
+					</select>
+				</label>
 			</div>
+
+			{
+				periods.map((p) => {
+					const outfit = outfitOf(p.start, p.end);
+					return (
+						<section
+							class="period"
+							data-period={p.index}
+							hidden={p.index !== current}
+							aria-label={`${p.label}（${formatYmd(p.start)}〜${lastDayOf(p.end)}）`}
+						>
+							{/* 左：立ち絵（動きなし） */}
+							<div class="visual">
+								<Image
+									src={getAsset(outfit.image)}
+									alt={`${profile.name}（${outfit.name}）`}
+									widths={[300, 400, 600]}
+									sizes="(max-width: 959px) 240px, 360px"
+									loading={p.index === current ? 'eager' : 'lazy'}
+								/>
+							</div>
+
+							{/* 右：年表 */}
+							<div class="timeline">
+								<p class="range">
+									<span class="range-label">{p.label}</span>
+									<time datetime={p.start}>{formatYmd(p.start)}</time> 〜 {lastDayOf(p.end)}
+								</p>
+
+								<ol class="months">
+									{p.months.map((m, i) => (
+										<li
+											class:list={[
+												'month',
+												// 項目のある月だけで数えて左右交互にする（項目のない月は線上の丸だけ）
+												p.months.slice(0, i).filter((prev) => prev.items.length > 0).length % 2 === 0
+													? 'is-left'
+													: 'is-right',
+												{ 'is-empty': m.items.length === 0, 'is-future': m.first > today },
+											]}
+										>
+											{/* 線の上の月 */}
+											<h2 class="month-label">
+												<span class="month-year">{m.year}</span>
+												<span class="month-num">{m.month}月</span>
+											</h2>
+
+											{m.items.length > 0 && (
+												<ul class="boxes">
+													{m.items.map((item) => (
+														<li class="box">
+															<time class="box-date" datetime={item.date}>
+																{formatYmd(item.date)}
+															</time>
+															<h3 class="box-title">{item.title}</h3>
+															<p class="box-text">{item.text}</p>
+															{item.embeds.map((embed) => (
+																<StreamEmbed platform={embed.platform} id={embed.id} title={`${item.title}の配信`} />
+															))}
+															{item.achievement && (
+																<a class="trophy" href={`/achievements/#${item.achievement}`} title="関連する実績を見る">
+																	<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+																		<path
+																			fill="currentColor"
+																			d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V17h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3V3Zm0 4H6v1a2 2 0 0 0 1 1.7V7Zm10 0v2.7A2 2 0 0 0 18 8V7h-1Z"
+																		/>
+																	</svg>
+																	<span class="visually-hidden">関連する実績を見る</span>
+																</a>
+															)}
+														</li>
+													))}
+												</ul>
+											)}
+										</li>
+									))}
+								</ol>
+
+								{p.end > today && <p class="coming-soon">Coming Soon...</p>}
+							</div>
+						</section>
+					);
+				})
+			}
 		</div>
-
-		{
-			periods.map((p) => (
-				<section
-					class="period"
-					id={`period-${p.index}`}
-					role="tabpanel"
-					aria-labelledby={`period-tab-${p.index}`}
-					data-period={p.index}
-					hidden={p.index !== current}
-				>
-					{/* 歩く人物（横レイアウトのみ表示）。TODO: 絵師の歩行スプライトシートに差し替え、CSS steps() で動かす */}
-					<div class="walker" aria-hidden="true">
-						<div class="walker-figure">
-							<span class="walker-head" />
-							<span class="walker-body" />
-						</div>
-					</div>
-
-					<ol class="track">
-						{p.items.map((item) => (
-							<li class="box">
-								<time class="box-date" datetime={item.date}>
-									{formatYmd(item.date)}
-								</time>
-								<h2 class="box-title">{item.title}</h2>
-								<p class="box-text">{item.text}</p>
-								{item.embeds.map((embed) => (
-									<StreamEmbed platform={embed.platform} id={embed.id} title={`${item.title}の配信`} />
-								))}
-								{item.achievement && (
-									<a class="trophy" href={`/achievements/#${item.achievement}`} title="関連する実績を見る">
-										<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-											<path
-												fill="currentColor"
-												d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V17h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3V3Zm0 4H6v1a2 2 0 0 0 1 1.7V7Zm10 0v2.7A2 2 0 0 0 18 8V7h-1Z"
-											/>
-										</svg>
-										<span class="visually-hidden">関連する実績を見る</span>
-									</a>
-								)}
-							</li>
-						))}
-						{(p.items.length === 0 || p.end > today) && (
-							<li class="box coming-soon">
-								<p>Coming Soon...</p>
-							</li>
-						)}
-					</ol>
-				</section>
-			))
-		}
 	</div>
 </BaseLayout>
 
 <script>
-	import { gsap } from 'gsap';
-	import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-	gsap.registerPlugin(ScrollTrigger);
-
-	type Layout = 'vertical' | 'horizontal';
-	const STORAGE_KEY = 'history-layout';
-
-	// ページ遷移のたびに作り直すもの
-	let ctx: gsap.Context | null = null;
-	let revealObserver: IntersectionObserver | null = null;
-	let walkTimer: number | undefined;
-
-	/** GSAP・監視をすべて破棄する（View Transitions のページ切り替え前、レイアウト・周年の切り替え時） */
-	function cleanup() {
-		ctx?.revert();
-		ctx = null;
-		revealObserver?.disconnect();
-		revealObserver = null;
-		window.clearTimeout(walkTimer);
-	}
-
-	function readStoredLayout(): Layout | null {
-		try {
-			const value = localStorage.getItem(STORAGE_KEY);
-			return value === 'vertical' || value === 'horizontal' ? value : null;
-		} catch {
-			return null;
-		}
-	}
-
-	function storeLayout(layout: Layout) {
-		try {
-			localStorage.setItem(STORAGE_KEY, layout);
-		} catch {
-			// 保存できない環境（プライベートモードなど）では記憶しないだけ
-		}
-	}
-
-	/** 今日（日本時間）を含む周年タブ */
-	function currentPeriodTab(tabs: HTMLButtonElement[]) {
-		const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date());
-		return tabs.find((t) => t.dataset.start! <= today && today < t.dataset.end!);
-	}
-
-	/** 縦レイアウト：画面に入ったボックスをふわっと表示 */
-	function setupVertical(section: HTMLElement) {
-		revealObserver = new IntersectionObserver(
-			(entries) => {
-				entries.forEach((entry) => {
-					if (entry.isIntersecting) {
-						entry.target.classList.add('is-visible');
-						revealObserver?.unobserve(entry.target);
-					}
-				});
-			},
-			{ rootMargin: '0px 0px -10% 0px' },
-		);
-		section.querySelectorAll('.box').forEach((box) => {
-			box.classList.add('reveal');
-			revealObserver!.observe(box);
-		});
-	}
-
-	/** 横レイアウト：縦スクロールを横移動に変換し、人物を歩かせる */
-	function setupHorizontal(root: HTMLElement, section: HTMLElement) {
-		const track = section.querySelector<HTMLElement>('.track')!;
-		const walker = section.querySelector<HTMLElement>('.walker')!;
-
-		// スクロール中だけ歩き、止まると立ち止まる。戻る方向では左右反転
-		const walk = (direction: number) => {
-			walker.classList.add('is-walking');
-			walker.classList.toggle('is-reverse', direction < 0);
-			window.clearTimeout(walkTimer);
-			walkTimer = window.setTimeout(() => walker.classList.remove('is-walking'), 150);
-		};
-
-		ctx = gsap.context(() => {
-			const distance = () => Math.max(0, track.scrollWidth - section.clientWidth);
-
-			const move = gsap.to(track, {
-				x: () => -distance(),
-				ease: 'none',
-				scrollTrigger: {
-					trigger: section,
-					start: 'top top',
-					end: () => `+=${distance()}`,
-					pin: true,
-					scrub: 0.5,
-					invalidateOnRefresh: true,
-					onUpdate: (self) => walk(self.direction),
-				},
-			});
-
-			// 各ボックス：右から入ってくるときにフェードイン、人物のあたりでフェードアウト
-			track.querySelectorAll<HTMLElement>('.box').forEach((box) => {
-				gsap.fromTo(
-					box,
-					{ autoAlpha: 0, y: 24 },
-					{
-						autoAlpha: 1,
-						y: 0,
-						ease: 'none',
-						scrollTrigger: { trigger: box, containerAnimation: move, start: 'left 95%', end: 'left 70%', scrub: true },
-					},
-				);
-				gsap.to(box, {
-					autoAlpha: 0,
-					ease: 'none',
-					immediateRender: false,
-					scrollTrigger: { trigger: box, containerAnimation: move, start: 'right 38%', end: 'right 20%', scrub: true },
-				});
-			});
-		}, root);
-	}
-
+	// 年のドロップダウン：選んだ年の年表だけを表示する
+	// View Transitions でページが差し替わるため、astro:page-load で毎回登録する
 	document.addEventListener('astro:page-load', () => {
 		const root = document.querySelector<HTMLElement>('[data-history]');
-		if (!root) return;
+		const select = root?.querySelector<HTMLSelectElement>('[data-year-select]');
+		if (!root || !select) return;
 
-		const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-period-tab]')];
-		const sections = [...root.querySelectorAll<HTMLElement>('[data-period]')];
-		const layoutButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-layout]')];
-		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-		// 初期値：記憶した値 → 「視差効果を減らす」なら縦 → 画面幅（PC＝横、スマホ＝縦）
-		let layout: Layout =
-			readStoredLayout() ?? (reducedMotion ? 'vertical' : window.matchMedia('(min-width: 768px)').matches ? 'horizontal' : 'vertical');
-		let period = (currentPeriodTab(tabs) ?? tabs.find((t) => t.ariaSelected === 'true') ?? tabs[0])?.dataset.periodTab;
-
-		const apply = () => {
-			cleanup();
-
-			tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.periodTab === period)));
-			sections.forEach((s) => (s.hidden = s.dataset.period !== period));
-			layoutButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.layout === layout)));
-
-			// 横＋「視差効果を減らす」は GSAP を使わない通常の横スクロール（is-static）
-			const isStatic = layout === 'horizontal' && reducedMotion;
-			root.classList.toggle('is-vertical', layout === 'vertical');
-			root.classList.toggle('is-horizontal', layout === 'horizontal');
-			root.classList.toggle('is-static', isStatic);
-
-			const section = sections.find((s) => !s.hidden);
-			if (!section) return;
-			if (layout === 'vertical') setupVertical(section);
-			else if (!isStatic) setupHorizontal(root, section);
-			ScrollTrigger.refresh();
+		const show = () => {
+			root.querySelectorAll<HTMLElement>('[data-period]').forEach((s) => {
+				s.hidden = s.dataset.period !== select.value;
+			});
 		};
 
-		tabs.forEach((tab) =>
-			tab.addEventListener('click', () => {
-				period = tab.dataset.periodTab;
-				apply();
-			}),
-		);
-		layoutButtons.forEach((button) =>
-			button.addEventListener('click', () => {
-				layout = button.dataset.layout as Layout;
-				storeLayout(layout);
-				apply();
-			}),
-		);
+		// 初期表示は閲覧した日（日本時間）を含む年。ビルド日から日付が変わっていても合わせる
+		const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date());
+		const currentOption = [...select.options].find((o) => o.dataset.start! <= today && today < o.dataset.end!);
+		if (currentOption) select.value = currentOption.value;
 
-		apply();
+		show();
+		select.addEventListener('change', () => {
+			show();
+			root.scrollIntoView({ block: 'start' });
+		});
 	});
-
-	// View Transitions でページが切り替わる前に、GSAP（pin の余白など）を元に戻す
-	document.addEventListener('astro:before-swap', cleanup);
 </script>
 
 <style>
 	.history {
-		padding-bottom: 80px;
+		--history-accent: #be2152;
+		/* 線の列の幅（月の丸が入る） */
+		--axis: 76px;
+		padding: calc(var(--header-height) + 48px) 0 96px;
 	}
 
+	.history .container {
+		max-width: 1170px;
+	}
+
+	/* ---------- 見出しと年のドロップダウン ---------- */
 	.page-head {
-		padding-top: calc(var(--header-height) + 48px);
-	}
-
-	.controls {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: center;
 		justify-content: space-between;
 		gap: 16px;
 		margin-bottom: 40px;
 	}
 
-	.period-tabs,
-	.layout-switch {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
+	.page-head .page-title {
+		margin: 0;
 	}
 
-	.controls button {
-		padding: 4px 16px;
-		border: 1px solid var(--color-line);
+	.year-select select {
+		min-width: 160px;
+		padding: 8px 40px 8px 18px;
+		border: 2px solid var(--history-accent);
 		border-radius: 999px;
-		background: var(--color-surface);
-		color: inherit;
+		background:
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23be2152' stroke-width='2'/%3E%3C/svg%3E")
+				no-repeat right 16px center,
+			var(--color-surface);
+		color: var(--history-accent);
 		font: inherit;
-		font-size: 0.875rem;
+		font-weight: 700;
+		letter-spacing: 0.1em;
+		appearance: none;
 		cursor: pointer;
 	}
 
-	.controls button[aria-selected='true'],
-	.controls button[aria-pressed='true'] {
-		border-color: var(--color-accent);
-		background: var(--color-accent);
-		color: #fff;
+	/* ---------- 左に立ち絵・右に年表 ---------- */
+	.period {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
+		gap: 48px;
+		align-items: start;
 	}
 
-	/* レイアウト別の display 指定より優先して、選ばれていない周年を隠す */
 	.period[hidden] {
-		display: none !important;
+		display: none;
 	}
 
-	.track {
+	/* 立ち絵：年表をスクロールしても左に残す（動きはなし） */
+	.visual {
+		position: sticky;
+		top: calc(var(--header-height) + 24px);
+		aspect-ratio: 1 / 1;
+		border-radius: 8px;
+		background: var(--color-line);
+		overflow: hidden;
+	}
+
+	.visual :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+	}
+
+	.range {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: center;
+		gap: 4px 12px;
+		margin: 0 0 32px;
+		color: var(--color-muted);
+		font-size: 0.875rem;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.range-label {
+		color: var(--history-accent);
+		font-size: 1.25rem;
+		font-weight: 700;
+		letter-spacing: 0.1em;
+	}
+
+	/* ---------- 年表：中央の線と月 ---------- */
+	.months {
+		position: relative;
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 
-	/* ボックス共通 */
+	/* 中央の線 */
+	.months::before {
+		content: '';
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		left: 50%;
+		width: 2px;
+		background: var(--color-line);
+		translate: -1px 0;
+	}
+
+	/* 1か月＝1行。左・線・右の3列で、項目は月ごとに左右交互 */
+	.month {
+		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) var(--axis) minmax(0, 1fr);
+		align-items: start;
+		padding-bottom: 28px;
+	}
+
+	.month.is-empty {
+		padding-bottom: 12px;
+	}
+
+	.month-label {
+		grid-column: 2;
+		grid-row: 1;
+		display: grid;
+		place-items: center;
+		align-content: center;
+		width: 60px;
+		height: 60px;
+		margin: 0 auto;
+		border: 2px solid var(--history-accent);
+		border-radius: 50%;
+		background: var(--color-surface);
+		color: var(--history-accent);
+		line-height: 1.1;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.month-year {
+		font-size: 0.625rem;
+		font-weight: 400;
+		letter-spacing: 0.05em;
+	}
+
+	.month-num {
+		font-size: 1rem;
+		font-weight: 700;
+	}
+
+	/* 項目のない月は小さく */
+	.month.is-empty .month-label {
+		width: 48px;
+		height: 48px;
+		border-color: var(--color-line);
+		color: var(--color-muted);
+	}
+
+	.month.is-empty .month-num {
+		font-size: 0.875rem;
+	}
+
+	/* まだ来ていない月 */
+	.month.is-future .month-label {
+		border-style: dashed;
+		background: transparent;
+		opacity: 0.6;
+	}
+
+	.boxes {
+		grid-row: 1;
+		display: grid;
+		gap: 16px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.is-left .boxes {
+		grid-column: 1;
+	}
+
+	.is-right .boxes {
+		grid-column: 3;
+	}
+
+	/* ---------- 各項目 ---------- */
 	.box {
 		position: relative;
-		padding: 20px;
+		padding: 18px 20px;
 		border: 1px solid var(--color-line);
 		border-radius: 10px;
 		background: var(--color-surface);
+	}
+
+	/* 月の丸へ向かう短い線 */
+	.box:first-child::before {
+		content: '';
+		position: absolute;
+		top: 29px;
+		width: 16px;
+		height: 2px;
+		background: var(--history-accent);
+	}
+
+	.is-left .box:first-child::before {
+		right: -17px;
+	}
+
+	.is-right .box:first-child::before {
+		left: -17px;
 	}
 
 	.box-date {
@@ -356,13 +399,17 @@ const { periods, current } = groupByPeriod(profile.debut, entries, today);
 	.box-title {
 		margin: 2px 0 6px;
 		padding-right: 32px;
-		font-size: 1.125rem;
+		font-size: 1.0625rem;
 		line-height: 1.5;
 	}
 
 	.box-text {
 		margin: 0 0 12px;
 		font-size: 0.9375rem;
+	}
+
+	.box-text:last-child {
+		margin-bottom: 0;
 	}
 
 	.box :global(.stream-embed + .stream-embed) {
@@ -387,193 +434,70 @@ const { periods, current } = groupByPeriod(profile.debut, entries, today);
 	}
 
 	.coming-soon {
-		display: grid;
-		place-items: center;
-		min-height: 140px;
-		border-style: dashed;
-		background: transparent;
+		margin: 8px 0 0;
+		padding: 28px;
+		border: 1px dashed var(--color-line);
+		border-radius: 10px;
 		color: var(--color-muted);
 		letter-spacing: 0.1em;
+		text-align: center;
 	}
 
-	.coming-soon p {
-		margin: 0;
-	}
-
-	.walker {
-		display: none;
-	}
-
-	/* ---------- 縦レイアウト ---------- */
-	.is-vertical .track {
-		position: relative;
-		display: grid;
-		gap: 32px;
-		max-width: var(--content-width);
-		margin-inline: auto;
-		padding-inline: var(--gutter);
-	}
-
-	/* 中央の線 */
-	.is-vertical .track::before {
-		content: '';
-		position: absolute;
-		top: 0;
-		bottom: 0;
-		left: 50%;
-		width: 2px;
-		background: var(--color-line);
-		translate: -1px 0;
-	}
-
-	.is-vertical .box {
-		width: calc(50% - 32px);
-	}
-
-	.is-vertical .box:nth-child(odd) {
-		justify-self: start;
-	}
-
-	.is-vertical .box:nth-child(even) {
-		justify-self: end;
-	}
-
-	/* 線の上の点 */
-	.is-vertical .box::before {
-		content: '';
-		position: absolute;
-		top: 26px;
-		width: 12px;
-		height: 12px;
-		border-radius: 50%;
-		background: var(--color-accent);
-	}
-
-	.is-vertical .box:nth-child(odd)::before {
-		right: -39px;
-	}
-
-	.is-vertical .box:nth-child(even)::before {
-		left: -39px;
-	}
-
-	/* スクロールでふわっと表示（JS が動いたときだけ .reveal が付く） */
-	.is-vertical .box.reveal {
-		opacity: 0;
-		translate: 0 20px;
-		transition:
-			opacity 0.6s ease,
-			translate 0.6s ease;
-	}
-
-	.is-vertical .box.reveal.is-visible {
-		opacity: 1;
-		translate: 0 0;
-	}
-
-	@media (max-width: 767px) {
-		.is-vertical .track::before {
-			left: calc(var(--gutter) + 6px);
+	/* ---------- タブレット・スマホ：立ち絵を上に、年表は線の右側だけ ---------- */
+	@media (max-width: 959px) {
+		.history {
+			--axis: 64px;
 		}
 
-		.is-vertical .box:nth-child(odd),
-		.is-vertical .box:nth-child(even) {
-			justify-self: stretch;
-			width: auto;
-			margin-left: 28px;
+		.period {
+			grid-template-columns: 1fr;
+			gap: 32px;
 		}
 
-		.is-vertical .box:nth-child(odd)::before,
-		.is-vertical .box:nth-child(even)::before {
-			left: -29px;
+		.visual {
+			position: static;
+			width: min(240px, 70%);
+			margin-inline: auto;
+		}
+
+		.months::before {
+			left: calc(var(--axis) / 2);
+		}
+
+		.month {
+			grid-template-columns: var(--axis) minmax(0, 1fr);
+			column-gap: 12px;
+		}
+
+		.month-label {
+			grid-column: 1;
+		}
+
+		.is-left .boxes,
+		.is-right .boxes {
+			grid-column: 2;
+		}
+
+		.is-left .box:first-child::before,
+		.is-right .box:first-child::before {
+			left: -17px;
 			right: auto;
+			width: 12px;
 		}
 	}
 
-	/* ---------- 横レイアウト ---------- */
-	.is-horizontal .period {
-		position: relative;
-		display: flex;
-		align-items: center;
-		height: 100svh;
-		overflow: hidden;
-	}
-
-	.is-horizontal .track {
-		display: flex;
-		align-items: center;
-		gap: 48px;
-		width: max-content;
-		/* 最初のボックスは人物の右から始め、最後のボックスも人物のところまで流れるよう余白を取る */
-		padding: var(--header-height) 60vw 0 32vw;
-	}
-
-	.is-horizontal .box {
-		flex: none;
-		width: min(340px, 70vw);
-	}
-
-	/* 歩く人物（仮の図形。スプライト素材が届いたら差し替える） */
-	.is-horizontal .walker {
-		position: absolute;
-		left: 10vw;
-		bottom: 14svh;
-		z-index: 1;
-		display: block;
-		pointer-events: none;
-	}
-
-	.walker-figure {
-		display: grid;
-		justify-items: center;
-		gap: 4px;
-		transition: scale 0.15s;
-	}
-
-	.walker-head {
-		width: 40px;
-		height: 40px;
-		border-radius: 50%;
-		background: var(--color-accent);
-	}
-
-	.walker-body {
-		width: 48px;
-		height: 90px;
-		border-radius: 24px 24px 8px 8px;
-		background: var(--color-accent);
-		opacity: 0.8;
-	}
-
-	.walker.is-reverse .walker-figure {
-		scale: -1 1;
-	}
-
-	.walker.is-walking .walker-figure {
-		animation: walk 0.4s steps(2) infinite;
-	}
-
-	@keyframes walk {
-		from {
-			translate: 0 0;
+	@media (max-width: 599px) {
+		.history {
+			padding-top: calc(var(--header-height) + 32px);
 		}
-		to {
-			translate: 0 -8px;
+
+		.month-label {
+			width: 52px;
+			height: 52px;
 		}
-	}
 
-	/* 横＋「視差効果を減らす」：通常の横スクロール。人物は出さない */
-	.is-static .period {
-		height: auto;
-		overflow-x: auto;
-		padding-bottom: 16px;
-	}
-
-	.is-static .track {
-		padding: 0 var(--gutter);
-	}
-
-	.is-static .walker {
-		display: none;
+		.box {
+			padding: 16px;
+		}
 	}
 </style>
