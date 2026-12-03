@@ -1,0 +1,1163 @@
+<title>TOP 画面設計書</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+	/* レイアウト：左に目次、右に本文。ワイヤーフレームは実寸比の枠に % で要素を置く */
+	:root {
+		--bg: #f7f5f6;
+		--surface: #ffffff;
+		--fg: #1f1a1c;
+		--muted: #6c6266;
+		--line: #ddd5d8;
+		--accent: #be2152;
+		--accent-soft: #f6dfe7;
+		/* ワイヤーフレームの色 */
+		--wf-bg: #e9e4e6;
+		--wf-box: #ffffff;
+		--wf-line: #8f8488;
+		--wf-fill: #d4cbcf;
+		--wf-strong: #4a4044;
+		--wf-news: #f1d3dd;
+		--yt: #e0002b;
+		--tw: #8045f0;
+		--font-display: 'Space Grotesk', 'Zen Kaku Gothic New', system-ui, sans-serif;
+		--font-body: 'Zen Kaku Gothic New', 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif;
+		--font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		:root:not([data-theme='light']) {
+			--bg: #17131a;
+			--surface: #211b23;
+			--fg: #f1eaee;
+			--muted: #ab9fa6;
+			--line: #3a3139;
+			--accent: #f0628f;
+			--accent-soft: #3d1f2b;
+			--wf-bg: #2a2229;
+			--wf-box: #352c34;
+			--wf-line: #8d8089;
+			--wf-fill: #463b44;
+			--wf-strong: #e2d8de;
+			--wf-news: #4a2635;
+			--yt: #ff4d6a;
+			--tw: #a77bff;
+			color-scheme: dark;
+		}
+	}
+
+	:root[data-theme='dark'] {
+		--bg: #17131a;
+		--surface: #211b23;
+		--fg: #f1eaee;
+		--muted: #ab9fa6;
+		--line: #3a3139;
+		--accent: #f0628f;
+		--accent-soft: #3d1f2b;
+		--wf-bg: #2a2229;
+		--wf-box: #352c34;
+		--wf-line: #8d8089;
+		--wf-fill: #463b44;
+		--wf-strong: #e2d8de;
+		--wf-news: #4a2635;
+		--yt: #ff4d6a;
+		--tw: #a77bff;
+		color-scheme: dark;
+	}
+
+	* {
+		box-sizing: border-box;
+	}
+
+	body {
+		background: var(--bg);
+		color: var(--fg);
+		font-family: var(--font-body);
+		font-size: 15px;
+		line-height: 1.75;
+	}
+
+	.page {
+		display: grid;
+		grid-template-columns: 200px minmax(0, 1fr);
+		gap: 48px;
+		max-width: 1240px;
+		margin: 0 auto;
+		padding-block: 40px 96px;
+		padding-left: max(16px, env(safe-area-inset-left, 0px));
+		padding-right: max(16px, env(safe-area-inset-right, 0px));
+	}
+
+	/* ---------- 目次 ---------- */
+	.toc {
+		position: sticky;
+		top: calc(env(safe-area-inset-top, 0px) + 24px);
+		align-self: start;
+		font-size: 0.8125rem;
+	}
+
+	.toc p {
+		margin: 0 0 8px;
+		color: var(--muted);
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		letter-spacing: 0.12em;
+	}
+
+	.toc ol {
+		display: grid;
+		gap: 2px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		counter-reset: toc;
+	}
+
+	.toc a {
+		display: block;
+		padding: 4px 10px;
+		border-left: 2px solid var(--line);
+		color: var(--fg);
+		text-decoration: none;
+	}
+
+	.toc a:hover,
+	.toc a:focus-visible {
+		border-left-color: var(--accent);
+		color: var(--accent);
+	}
+
+	main {
+		min-width: 0;
+	}
+
+	/* ---------- 表紙 ---------- */
+	.doc-head {
+		display: grid;
+		gap: 12px;
+		padding-bottom: 28px;
+		border-bottom: 2px solid var(--fg);
+	}
+
+	.eyebrow {
+		margin: 0;
+		color: var(--accent);
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		letter-spacing: 0.14em;
+	}
+
+	h1 {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: clamp(1.75rem, 3.6vw, 2.5rem);
+		line-height: 1.25;
+		text-wrap: balance;
+	}
+
+	.meta {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+		gap: 8px 24px;
+		margin: 8px 0 0;
+	}
+
+	.meta div {
+		min-width: 0;
+	}
+
+	.meta dt {
+		color: var(--muted);
+		font-size: 0.75rem;
+	}
+
+	.meta dd {
+		margin: 0;
+		font-weight: 500;
+	}
+
+	section {
+		padding-top: 48px;
+	}
+
+	h2 {
+		display: flex;
+		align-items: baseline;
+		gap: 12px;
+		margin: 0 0 16px;
+		font-family: var(--font-display);
+		font-size: 1.375rem;
+		line-height: 1.4;
+		text-wrap: balance;
+	}
+
+	h2 .num {
+		color: var(--accent);
+		font-family: var(--font-mono);
+		font-size: 0.875rem;
+		font-weight: 500;
+	}
+
+	h3 {
+		margin: 28px 0 10px;
+		font-size: 1.0625rem;
+	}
+
+	p {
+		margin: 0 0 12px;
+		max-width: 68ch;
+	}
+
+	ul.plain {
+		margin: 0 0 12px;
+		padding-left: 1.2em;
+	}
+
+	code {
+		padding: 1px 5px;
+		border-radius: 4px;
+		background: var(--accent-soft);
+		font-family: var(--font-mono);
+		font-size: 0.8125em;
+	}
+
+	/* ---------- 表 ---------- */
+	.table-wrap {
+		overflow-x: auto;
+		margin: 0 0 16px;
+		border: 1px solid var(--line);
+		border-radius: 6px;
+		background: var(--surface);
+	}
+
+	table {
+		width: 100%;
+		min-width: 640px;
+		border-collapse: collapse;
+		font-size: 0.8125rem;
+		line-height: 1.65;
+	}
+
+	th,
+	td {
+		padding: 9px 12px;
+		border-bottom: 1px solid var(--line);
+		text-align: left;
+		vertical-align: top;
+	}
+
+	tr:last-child td {
+		border-bottom: 0;
+	}
+
+	th {
+		background: var(--bg);
+		color: var(--muted);
+		font-size: 0.75rem;
+		font-weight: 500;
+		white-space: nowrap;
+	}
+
+	td.mono,
+	.mono {
+		font-family: var(--font-mono);
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	.badge {
+		display: inline-grid;
+		place-items: center;
+		width: 22px;
+		height: 22px;
+		border-radius: 50%;
+		background: var(--accent);
+		color: var(--surface);
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		font-weight: 500;
+		line-height: 1;
+	}
+
+	/* ---------- ワイヤーフレーム ---------- */
+	.frames {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 32px;
+	}
+
+	.frames.is-split {
+		grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+		align-items: start;
+	}
+
+	figure {
+		margin: 0;
+		min-width: 0;
+	}
+
+	figcaption {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 4px 12px;
+		margin-bottom: 8px;
+		font-weight: 700;
+	}
+
+	figcaption .mono {
+		color: var(--muted);
+		font-size: 0.75rem;
+		font-weight: 400;
+	}
+
+	.wf {
+		position: relative;
+		width: 100%;
+		max-width: 100%;
+		border: 1.5px solid var(--wf-strong);
+		border-radius: 6px;
+		/* 背景画像の代わり：斜線の画像枠 */
+		background:
+			repeating-linear-gradient(135deg, transparent 0 14px, color-mix(in srgb, var(--wf-line) 14%, transparent) 14px 15px),
+			var(--wf-bg);
+		overflow: hidden;
+		container-type: inline-size;
+		font-size: 1.15cqw;
+		line-height: 1.3;
+		color: var(--wf-strong);
+	}
+
+	.wf-pc {
+		aspect-ratio: 1280 / 800;
+	}
+
+	.wf-tab {
+		aspect-ratio: 768 / 1024;
+		font-size: 1.9cqw;
+		max-width: 420px;
+	}
+
+	.wf-sp {
+		aspect-ratio: 375 / 1148;
+		font-size: 3.6cqw;
+		max-width: 300px;
+	}
+
+	.bg-label {
+		position: absolute;
+		left: 50%;
+		top: 40%;
+		translate: -50% -50%;
+		padding: 0.3em 0.8em;
+		border: 1px dashed var(--wf-line);
+		border-radius: 4px;
+		background: var(--wf-bg);
+		color: var(--wf-line);
+		white-space: nowrap;
+	}
+
+	.el {
+		position: absolute;
+		display: grid;
+		place-items: center;
+		border: 1px solid var(--wf-line);
+		border-radius: 0.4em;
+		background: var(--wf-box);
+		text-align: center;
+	}
+
+	.el.is-ghost {
+		border-style: dashed;
+		background: transparent;
+	}
+
+	/* ヘッダー（透過） */
+	.wf-header {
+		position: absolute;
+		inset: 0 0 auto;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 2em;
+		padding-inline: 3%;
+		border-bottom: 1px dashed var(--wf-line);
+	}
+
+	.wf-logo {
+		padding: 0.4em 0.8em;
+		border: 1px solid var(--wf-line);
+		border-radius: 0.3em;
+		background: var(--wf-box);
+		font-weight: 700;
+		white-space: nowrap;
+	}
+
+	.wf-nav {
+		display: flex;
+		gap: 1.6em;
+		font-family: var(--font-mono);
+		font-size: 0.85em;
+		white-space: nowrap;
+	}
+
+	.wf-nav .is-current {
+		text-decoration: underline;
+		text-underline-offset: 0.3em;
+	}
+
+	.wf-burger {
+		display: grid;
+		gap: 0.25em;
+		width: 1.6em;
+	}
+
+	.wf-burger span {
+		height: 0.15em;
+		background: var(--wf-strong);
+	}
+
+	/* 配信状況 */
+	.wf-status {
+		position: absolute;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.4em;
+	}
+
+	.wf-icon {
+		aspect-ratio: 1;
+		border: 0.25em solid var(--wf-strong);
+		border-radius: 50%;
+		background:
+			repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--wf-line) 30%, transparent) 4px 5px),
+			var(--wf-fill);
+	}
+
+	.wf-live {
+		font-size: 0.8em;
+		font-weight: 700;
+		white-space: nowrap;
+	}
+
+	.wf-links {
+		display: flex;
+		gap: 0.6em;
+	}
+
+	.wf-links.is-column {
+		flex-direction: column;
+	}
+
+	.wf-round {
+		display: grid;
+		place-items: center;
+		aspect-ratio: 1;
+		border: 1px solid var(--wf-line);
+		border-radius: 50%;
+		background: var(--wf-box);
+		font-family: var(--font-mono);
+		font-size: 0.75em;
+	}
+
+	/* カルーセル */
+	.wf-carousel {
+		position: absolute;
+		border: 1.5px solid var(--wf-strong);
+		border-radius: 0.8em;
+		background:
+			repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--wf-line) 25%, transparent) 6px 7px),
+			var(--wf-fill);
+		overflow: hidden;
+	}
+
+	.wf-carousel .cap {
+		position: absolute;
+		inset: auto 0 0;
+		padding: 0.6em 0.8em;
+		background: linear-gradient(to top, var(--wf-box) 60%, transparent);
+		text-align: left;
+	}
+
+	.wf-carousel .cap small {
+		display: block;
+		font-size: 0.75em;
+		letter-spacing: 0.06em;
+	}
+
+	.wf-carousel .cap b {
+		display: block;
+		font-size: 0.95em;
+	}
+
+	.wf-dots {
+		position: absolute;
+		right: 0.8em;
+		bottom: 0.9em;
+		display: flex;
+		gap: 0.3em;
+	}
+
+	.wf-dots i {
+		width: 0.4em;
+		height: 0.4em;
+		border-radius: 0.2em;
+		background: var(--wf-line);
+	}
+
+	.wf-dots i:first-child {
+		width: 1.2em;
+		background: var(--wf-strong);
+	}
+
+	.wf-img-tag {
+		position: absolute;
+		left: 50%;
+		top: 32%;
+		translate: -50% -50%;
+		color: var(--wf-line);
+		font-size: 0.75em;
+		white-space: nowrap;
+	}
+
+	/* 非公式表記 */
+	.wf-note {
+		position: absolute;
+		display: grid;
+		place-items: center;
+		font-size: 0.75em;
+		text-align: center;
+	}
+
+	/* NEWS */
+	.wf-news {
+		position: absolute;
+		display: grid;
+		align-content: start;
+		gap: 0.6em;
+		padding: 1em 1.1em;
+		border: 1.5px solid var(--wf-strong);
+		background: var(--wf-news);
+	}
+
+	.wf-news-head {
+		display: flex;
+		justify-content: space-between;
+		font-weight: 700;
+	}
+
+	.wf-news-head span:first-child {
+		letter-spacing: 0.14em;
+	}
+
+	.wf-news-head span:last-child {
+		font-size: 0.8em;
+	}
+
+	.wf-card {
+		display: grid;
+		gap: 0.2em;
+		padding: 0.55em 0.8em;
+		border-radius: 0.4em;
+		background: var(--wf-box);
+		text-align: left;
+	}
+
+	.wf-card .row {
+		display: flex;
+		justify-content: space-between;
+		font-family: var(--font-mono);
+		font-size: 0.75em;
+	}
+
+	.wf-card .row i {
+		padding: 0 0.6em;
+		border: 1px solid var(--wf-line);
+		border-radius: 1em;
+		font-style: normal;
+	}
+
+	.wf-card b {
+		overflow: hidden;
+		font-size: 0.9em;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	/* 番号の印 */
+	.pin {
+		position: absolute;
+		z-index: 2;
+		display: grid;
+		place-items: center;
+		width: 1.9em;
+		height: 1.9em;
+		border-radius: 50%;
+		background: var(--accent);
+		color: var(--surface);
+		font-family: var(--font-mono);
+		font-size: 0.9em;
+		font-weight: 500;
+		box-shadow: 0 0 0 0.2em var(--wf-bg);
+	}
+
+	/* 画面下端の線（スマホ） */
+	.fold {
+		position: absolute;
+		left: 0;
+		right: 0;
+		border-top: 2px dashed var(--accent);
+	}
+
+	.fold span {
+		position: absolute;
+		right: 0.5em;
+		top: -1.6em;
+		padding: 0 0.4em;
+		background: var(--wf-bg);
+		color: var(--accent);
+		font-size: 0.7em;
+		font-weight: 700;
+		white-space: nowrap;
+	}
+
+	.dim {
+		position: absolute;
+		color: var(--accent);
+		font-family: var(--font-mono);
+		font-size: 0.72em;
+		white-space: nowrap;
+	}
+
+	/* ---------- 状態の見本 ---------- */
+	.states {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+		gap: 16px;
+		margin-bottom: 16px;
+	}
+
+	.state {
+		display: grid;
+		justify-items: center;
+		gap: 8px;
+		padding: 18px 12px 14px;
+		border: 1px solid var(--line);
+		border-radius: 6px;
+		background: var(--surface);
+		text-align: center;
+	}
+
+	.state .ring {
+		width: 64px;
+		height: 64px;
+		border: 4px solid var(--wf-line);
+		border-radius: 50%;
+		background: var(--wf-fill);
+	}
+
+	.state.is-yt .ring {
+		border-color: var(--yt);
+		box-shadow: 0 0 14px var(--yt);
+	}
+
+	.state.is-tw .ring {
+		border-color: var(--tw);
+		box-shadow: 0 0 14px var(--tw);
+	}
+
+	.state .label {
+		min-width: 80px;
+		padding: 0 10px;
+		border-radius: 999px;
+		font-size: 0.75rem;
+		font-weight: 700;
+	}
+
+	.state.is-yt .label {
+		background: var(--yt);
+		color: #fff;
+	}
+
+	.state.is-tw .label {
+		background: var(--tw);
+		color: #fff;
+	}
+
+	.state small {
+		color: var(--muted);
+		font-size: 0.75rem;
+		line-height: 1.5;
+	}
+
+	.callout {
+		margin: 0 0 16px;
+		padding: 14px 18px;
+		border: 1px solid var(--accent);
+		border-radius: 6px;
+		background: var(--accent-soft);
+		font-size: 0.875rem;
+	}
+
+	.callout strong {
+		color: var(--accent);
+	}
+
+	a {
+		color: var(--accent);
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
+	}
+
+	@media (max-width: 1023px) {
+		.frames.is-split {
+			grid-template-columns: minmax(0, 1fr);
+			justify-items: center;
+		}
+
+		.frames.is-split figure {
+			width: 100%;
+			max-width: 420px;
+		}
+	}
+
+	@media (max-width: 859px) {
+		.page {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 24px;
+		}
+
+		.toc {
+			position: static;
+		}
+
+		.toc ol {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 4px 6px;
+		}
+
+		.toc a {
+			padding: 2px 10px;
+			border: 1px solid var(--line);
+			border-radius: 999px;
+		}
+	}
+</style>
+
+<div class="page">
+	<nav class="toc" aria-label="目次">
+		<p>CONTENTS</p>
+		<ol>
+			<li><a href="#overview">1. 概要</a></li>
+			<li><a href="#breakpoints">2. 画面幅の区分</a></li>
+			<li><a href="#wf-pc">3. PC</a></li>
+			<li><a href="#wf-tab-sp">4. タブレット・スマホ</a></li>
+			<li><a href="#elements">5. 要素一覧</a></li>
+			<li><a href="#responsive">6. 幅ごとの違い</a></li>
+			<li><a href="#states">7. 状態と動き</a></li>
+			<li><a href="#data">8. データ</a></li>
+			<li><a href="#a11y">9. アクセシビリティ</a></li>
+			<li><a href="#issues">10. 未決・課題</a></li>
+		</ol>
+	</nav>
+
+	<main>
+		<header class="doc-head">
+			<p class="eyebrow">如月れん 非公式サイト ／ SCREEN DESIGN</p>
+			<h1>TOP 画面設計書</h1>
+			<p>画像（背景の一枚絵・配信状況アイコン・カルーセルの画像）をすべて抜き、枠だけで構成を示した設計書です。斜線の部分が画像の入る場所です。</p>
+			<dl class="meta">
+				<div><dt>対象ページ</dt><dd><code>/</code>（src/pages/index.astro）</dd></div>
+				<div><dt>作成日</dt><dd class="mono">2026-12-01</dd></div>
+				<div><dt>対象の幅</dt><dd>PC・タブレット・スマホ</dd></div>
+				<div><dt>根拠</dt><dd>現在の実装と docs/spec.md</dd></div>
+			</dl>
+		</header>
+
+		<!-- 1. 概要 -->
+		<section id="overview">
+			<h2><span class="num">01</span>概要</h2>
+			<p>サイトの入口。背景イラストを画面いっぱいに見せ、その上に配信状況・ピックアップ（カルーセル）・最新の NEWS を重ねる。</p>
+			<ul class="plain">
+				<li>PC・タブレットは<strong>スクロールしない1画面</strong>。スマホだけは NEWS を最初の画面の下に置き、スクロールで出す。</li>
+				<li>フッターは置かない。代わりに非公式表記・プライバシーポリシーへのリンク・© を画面下部に出す。</li>
+				<li>ヘッダーは背景の上に透過で重ねる。HOME のヘッダーには SNS アイコンを出さない（右上の配信状況の下に置くため）。</li>
+				<li>初期ロード演出は入れない。</li>
+			</ul>
+		</section>
+
+		<!-- 2. ブレークポイント -->
+		<section id="breakpoints">
+			<h2><span class="num">02</span>画面幅の区分</h2>
+			<div class="table-wrap">
+				<table>
+					<thead>
+						<tr><th>区分</th><th>条件</th><th>主な違い</th><th>確認した画面サイズ</th></tr>
+					</thead>
+					<tbody>
+						<tr><td>PC</td><td class="mono">width ≥ 960px</td><td>ヘッダーにメニューを横並び。カルーセル 300×150</td><td class="mono">1280×800</td></tr>
+						<tr><td>PC（低い画面）</td><td class="mono">width ≥ 768px かつ height &lt; 790px</td><td>配信状況の下のアイコンを横1列にして、右下の NEWS と重ならないようにする（1280×800 は対象外で縦1列）</td><td class="mono">1280×720</td></tr>
+						<tr><td>タブレット</td><td class="mono">768〜959px</td><td>ヘッダーはハンバーガーメニュー。カルーセル 240×120</td><td class="mono">768×1024</td></tr>
+						<tr><td>スマホ</td><td class="mono">width ≤ 767px</td><td>縦1列。最初の1画面に配信状況・カルーセル・非公式表記、その下に NEWS</td><td class="mono">375×812</td></tr>
+					</tbody>
+				</table>
+			</div>
+		</section>
+
+		<!-- 3. PC ワイヤーフレーム -->
+		<section id="wf-pc">
+			<h2><span class="num">03</span>ワイヤーフレーム：PC</h2>
+			<div class="frames">
+				<figure>
+					<figcaption>PC <span class="mono">1280 × 800</span></figcaption>
+					<div class="wf wf-pc" role="img" aria-label="PC の TOP 画面のワイヤーフレーム">
+						<span class="bg-label">背景の一枚絵（画面いっぱい・固定）</span>
+
+						<div class="wf-header" style="height: 8%">
+							<span class="wf-logo">サイトロゴ</span>
+							<span class="wf-nav"><span class="is-current">TOP</span><span>ABOUT</span><span>NEWS</span><span>HISTORY</span><span>ACHIEVEMENTS</span><span>MUSIC</span><span>CONTACT</span></span>
+							<span style="width: 6em"></span>
+						</div>
+
+						<div class="wf-status" style="top: 10%; right: 3.1%; width: 6.9%">
+							<div class="wf-icon" style="width: 6.25cqw"></div>
+							<span class="wf-live">オフライン</span>
+							<div class="wf-links is-column" style="margin-top: 0.4em; gap: 0.625cqw">
+								<span class="wf-round" style="width: 3.44cqw">X</span>
+								<span class="wf-round" style="width: 3.44cqw">YT</span>
+								<span class="wf-round" style="width: 3.44cqw">TW</span>
+								<span class="wf-round" style="width: 3.44cqw">事</span>
+								<span class="wf-round" style="width: 3.44cqw">隠</span>
+							</div>
+						</div>
+
+						<div class="wf-carousel" style="left: 3%; top: 75.2%; width: 23.4%; height: 18.75%">
+							<span class="wf-img-tag">サムネイル 16:9</span>
+							<div class="cap"><small>ラベル</small><b>タイトル（1行）</b></div>
+							<span class="wf-dots"><i></i><i></i><i></i></span>
+						</div>
+
+						<div class="wf-note" style="left: 3%; right: 33.75%; top: 96%; height: 2.6%">非公式表記 ／ プライバシーポリシー ／ ©</div>
+
+						<div class="wf-news" style="right: 0; bottom: 0; width: 31.25%; height: 40.5%; border-radius: 0.8em 0 0 0; border-right: 0; border-bottom: 0">
+							<div class="wf-news-head"><span>NEWS</span><span>MORE →</span></div>
+							<div class="wf-card"><span class="row"><span>2026.11.20</span><i>カテゴリ</i></span><b>記事タイトル（1行で省略）</b></div>
+							<div class="wf-card"><span class="row"><span>2026.11.18</span><i>カテゴリ</i></span><b>記事タイトル（1行で省略）</b></div>
+							<div class="wf-card"><span class="row"><span>2026.11.10</span><i>カテゴリ</i></span><b>記事タイトル（1行で省略）</b></div>
+						</div>
+
+						<span class="pin" style="left: 1%; top: 1.5%">1</span>
+						<span class="pin" style="left: 46%; top: 30%">2</span>
+						<span class="pin" style="right: 10.5%; top: 11%">3</span>
+						<span class="pin" style="right: 7.5%; top: 30%">4</span>
+						<span class="pin" style="left: 1%; top: 72%">5</span>
+						<span class="pin" style="left: 1%; top: 94%">6</span>
+						<span class="pin" style="right: 30%; top: 57%">7</span>
+
+						<span class="dim" style="left: 3%; top: 71.5%">300×150</span>
+						<span class="dim" style="right: 1%; top: 55.5%">幅 400・右端と下端に密着</span>
+						<span class="dim" style="right: 10.5%; top: 52%">右端に縦1列</span>
+					</div>
+				</figure>
+			</div>
+			<p style="margin-top: 12px">③④は右端に縦1列で並べる。画面の高さが 790px 未満の PC だけは、右下の NEWS と重ならないよう④を③の下に横1列で並べる。</p>
+		</section>
+
+		<!-- 4. タブレット・スマホ -->
+		<section id="wf-tab-sp">
+			<h2><span class="num">04</span>ワイヤーフレーム：タブレット・スマホ</h2>
+			<div class="frames is-split">
+				<figure>
+					<figcaption>タブレット <span class="mono">768 × 1024</span></figcaption>
+					<div class="wf wf-tab" role="img" aria-label="タブレットの TOP 画面のワイヤーフレーム">
+						<span class="bg-label">背景の一枚絵</span>
+
+						<div class="wf-header" style="height: 6.25%">
+							<span class="wf-logo">サイトロゴ</span>
+							<span class="wf-burger" aria-hidden="true"><span></span><span></span><span></span></span>
+						</div>
+
+						<div class="wf-status" style="top: 7.8%; right: 3%; width: 11.5%">
+							<div class="wf-icon" style="width: 10.4cqw"></div>
+							<span class="wf-live">オフライン</span>
+							<div class="wf-links is-column" style="margin-top: 0.4em">
+								<span class="wf-round" style="width: 5.7cqw">X</span>
+								<span class="wf-round" style="width: 5.7cqw">YT</span>
+								<span class="wf-round" style="width: 5.7cqw">TW</span>
+								<span class="wf-round" style="width: 5.7cqw">事</span>
+								<span class="wf-round" style="width: 5.7cqw">隠</span>
+							</div>
+						</div>
+
+						<div class="wf-carousel" style="left: 3%; top: 81.4%; width: 31.25%; height: 11.7%">
+							<span class="wf-img-tag">16:9</span>
+							<div class="cap"><small>ラベル</small><b>タイトル</b></div>
+							<span class="wf-dots"><i></i><i></i><i></i></span>
+						</div>
+
+						<div class="wf-note" style="left: 3%; right: 56%; top: 94.4%; height: 4%">非公式表記 ／ プライバシー ／ ©</div>
+
+						<div class="wf-news" style="right: 0; bottom: 0; width: 52%; height: 26%; border-radius: 0.8em 0 0 0; border-right: 0; border-bottom: 0">
+							<div class="wf-news-head"><span>NEWS</span><span>MORE →</span></div>
+							<div class="wf-card"><span class="row"><span>2026.11.20</span><i>カテゴリ</i></span><b>記事タイトル</b></div>
+							<div class="wf-card"><span class="row"><span>2026.11.18</span><i>カテゴリ</i></span><b>記事タイトル</b></div>
+							<div class="wf-card"><span class="row"><span>2026.11.10</span><i>カテゴリ</i></span><b>記事タイトル</b></div>
+						</div>
+
+						<span class="pin" style="left: 1%; top: 1%">1</span>
+						<span class="pin" style="right: 15%; top: 8%">3</span>
+						<span class="pin" style="right: 15%; top: 22%">4</span>
+						<span class="pin" style="left: 1%; top: 79%">5</span>
+						<span class="pin" style="right: 49%; top: 72.5%">7</span>
+						<span class="dim" style="left: 3%; top: 78.6%">240×120</span>
+					</div>
+				</figure>
+
+				<figure>
+					<figcaption>スマホ <span class="mono">375 × 812（＋スクロール）</span></figcaption>
+					<div class="wf wf-sp" role="img" aria-label="スマホの TOP 画面のワイヤーフレーム">
+						<span class="bg-label" style="top: 30%">背景の一枚絵（固定）</span>
+
+						<div class="wf-header" style="height: 5.6%">
+							<span class="wf-logo">サイトロゴ</span>
+							<span class="wf-burger" aria-hidden="true"><span></span><span></span><span></span></span>
+						</div>
+
+						<div class="wf-status" style="top: 6.97%; right: 4.3%; width: 19.2%">
+							<div class="wf-icon" style="width: 17cqw"></div>
+							<span class="wf-live">オフライン</span>
+						</div>
+
+						<div class="wf-carousel" style="left: 4.3%; right: 4.3%; top: 48.4%; height: 14.9%">
+							<span class="wf-img-tag">サムネイル 16:9</span>
+							<div class="cap"><small>ラベル</small><b>タイトル（1行）</b></div>
+							<span class="wf-dots"><i></i><i></i><i></i></span>
+						</div>
+
+						<div class="wf-note" style="left: 4.3%; right: 4.3%; top: 64.7%; height: 4.6%">非公式表記<br>プライバシーポリシー ／ ©</div>
+
+						<div class="fold" style="top: 70.73%"><span>画面の下端（812px）</span></div>
+
+						<div class="wf-news" style="left: 0; right: 0; top: 70.73%; bottom: 0; border-radius: 0.8em 0.8em 0 0; border-left: 0; border-right: 0; border-bottom: 0">
+							<div class="wf-news-head"><span>NEWS</span><span>MORE →</span></div>
+							<div class="wf-card"><span class="row"><span>2026.11.20</span><i>カテゴリ</i></span><b>記事タイトル</b></div>
+							<div class="wf-card"><span class="row"><span>2026.11.18</span><i>カテゴリ</i></span><b>記事タイトル</b></div>
+							<div class="wf-card"><span class="row"><span>2026.11.10</span><i>カテゴリ</i></span><b>記事タイトル</b></div>
+						</div>
+
+						<span class="pin" style="left: 2%; top: 0.6%">1</span>
+						<span class="pin" style="right: 25%; top: 7%">3</span>
+						<span class="dim" style="right: 4.3%; top: 15.2%">④はメニューの下部へ</span>
+						<span class="pin" style="left: 2%; top: 46.2%">5</span>
+						<span class="pin" style="left: 2%; top: 64%">6</span>
+						<span class="pin" style="left: 2%; top: 72.2%">7</span>
+					</div>
+				</figure>
+			</div>
+			<p style="margin-top: 12px">スマホでは④（SNS・所属事務所・画面の要素を隠すボタン）を TOP 画面に出さず、ハンバーガーメニューを開いたときの下部に丸いボタンで並べる。スマホのカルーセルは指で左右にスライドして切り替えられる。番号②（背景）は全幅で共通のため PC の図にだけ記載。</p>
+		</section>
+
+		<!-- 5. 要素一覧 -->
+		<section id="elements">
+			<h2><span class="num">05</span>要素一覧</h2>
+			<div class="table-wrap">
+				<table>
+					<thead>
+						<tr><th>No.</th><th>要素</th><th>位置・大きさ（PC）</th><th>内容</th><th>操作・動き</th></tr>
+					</thead>
+					<tbody>
+						<tr>
+							<td><span class="badge">1</span></td>
+							<td>ヘッダー</td>
+							<td class="mono">上端固定・高さ 64</td>
+							<td>左にサイトロゴ（TOP へのリンク）、中央にメニュー TOP / ABOUT / NEWS / HISTORY / ACHIEVEMENTS / MUSIC / CONTACT。HOME では SNS を出さない</td>
+							<td>背景の上に透過で重ねる。上端は文字が読めるよう背景を薄く暗くする（高さ 64＋80 のグラデーション）</td>
+						</tr>
+						<tr>
+							<td><span class="badge">2</span></td>
+							<td>背景の一枚絵</td>
+							<td class="mono">画面いっぱい・固定</td>
+							<td>絵師に依頼したイラスト（現在は仮画像）。<code>object-fit: cover</code>、横位置 55%</td>
+							<td>動きなし。⑦の「隠す」を押すとこれだけが残る</td>
+						</tr>
+						<tr>
+							<td><span class="badge">3</span></td>
+							<td>配信状況</td>
+							<td class="mono">右上（上 80・右 40）<br>アイコン 80×80</td>
+							<td>立ち絵の顔を丸く切り抜いたアイコンと、その下の文字（オフライン／配信中）</td>
+							<td>配信中はアイコンを押すと配信ページを新しいタブで開く。状態は「7. 状態と動き」</td>
+						</tr>
+						<tr>
+							<td><span class="badge">4</span></td>
+							<td>SNS・リンク</td>
+							<td class="mono">③の下・丸ボタン 44</td>
+							<td>X・YouTube・Twitch・所属事務所（汎用の建物アイコン）・画面の要素を隠すボタン</td>
+							<td>外部リンクは新しいタブ。最後のボタンで背景だけの表示に切り替え、画面のどこかを押すかキーを押すと戻る</td>
+						</tr>
+						<tr>
+							<td><span class="badge">5</span></td>
+							<td>カルーセル</td>
+							<td class="mono">左下・300×150（2:1）</td>
+							<td>3件。画像（16:9 のサムネイル）を枠いっぱいに敷き、下端にラベルとタイトルを1行ずつ。右下に今の位置を示す印</td>
+							<td>6 秒ごとに切り替え（フェード）。左右のボタンはなし。マウスを乗せている間・フォーカス中・タブが裏にあるときは止める。押すとリンク先へ（外部は新しいタブ）</td>
+						</tr>
+						<tr>
+							<td><span class="badge">6</span></td>
+							<td>非公式表記</td>
+							<td class="mono">カルーセルの下・下端から 12</td>
+							<td>「当サイトは非公式ファンサイトであり、事務所・ライバー本人とは関係ありません。」／プライバシーポリシー（<code>/contact/#privacy</code>）／© 年 サイト名</td>
+							<td>フッターの代わり。⑦の「隠す」で一緒に消える</td>
+						</tr>
+						<tr>
+							<td><span class="badge">7</span></td>
+							<td>NEWS</td>
+							<td class="mono">右下・幅 400<br>右端・下端に密着</td>
+							<td>見出し「NEWS」と「MORE →」（<code>/news/</code>）、最新 3 件のカード（日付・NEW!・カテゴリ・タイトル1行）</td>
+							<td>カードを押すと記事ページへ。角は左上だけ丸める</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+		</section>
+
+		<!-- 6. 幅ごとの違い -->
+		<section id="responsive">
+			<h2><span class="num">06</span>幅ごとの違い</h2>
+			<div class="table-wrap">
+				<table>
+					<thead>
+						<tr><th>要素</th><th>PC（≥960）</th><th>タブレット（768〜959）</th><th>スマホ（≤767）</th></tr>
+					</thead>
+					<tbody>
+						<tr><td>スクロール</td><td>しない（1画面）</td><td>しない（1画面）</td><td>NEWS のぶんだけ下へスクロール</td></tr>
+						<tr><td><span class="badge">1</span> ヘッダー</td><td>メニュー横並び</td><td>ハンバーガー（開くと全画面のメニュー）</td><td>タブレットと同じ</td></tr>
+						<tr><td><span class="badge">3</span> 配信状況</td><td>右上に重ねて固定。アイコン 80</td><td>PC と同じ</td><td>最初の画面の右上。アイコン 64 と文字だけ</td></tr>
+						<tr><td><span class="badge">4</span> SNS・リンク</td><td>右端に縦1列。画面の高さ 790 未満は横1列</td><td>縦1列</td><td>TOP 画面には出さない。ハンバーガーメニューの下部に横並び（丸ボタン 44）</td></tr>
+						<tr><td><span class="badge">5</span> カルーセル</td><td>300×150</td><td>240×120</td><td>横幅いっぱい（左右 16 の余白）・2:1。指で左右にスライドできる</td></tr>
+						<tr><td><span class="badge">6</span> 非公式表記</td><td>カルーセルの下</td><td>カルーセルの下</td><td>カルーセルの下（最初の画面の最下部）</td></tr>
+						<tr><td><span class="badge">7</span> NEWS</td><td>右下・幅 400</td><td>右下・幅 400</td><td>最初の画面の下。横幅いっぱい・上の角だけ丸める</td></tr>
+					</tbody>
+				</table>
+			</div>
+			<div class="callout"><strong>スマホの1画面の作り方：</strong>③⑤⑥をひとまとめにして「ヘッダーの下から画面の下端まで」の高さ（<code>100svh − 64 − 16</code>）を最低限の高さにし、③とカルーセルの間の余白で高さを吸収する。NEWS はそのすぐ下から始まる。</div>
+		</section>
+
+		<!-- 7. 状態と動き -->
+		<section id="states">
+			<h2><span class="num">07</span>状態と動き</h2>
+			<h3>配信状況（③）</h3>
+			<div class="states">
+				<div class="state">
+					<span class="ring"></span>
+					<span class="label">オフライン</span>
+					<small>外周は白。アイコンは押せない</small>
+				</div>
+				<div class="state is-yt">
+					<span class="ring"></span>
+					<span class="label">配信中</span>
+					<small>YouTube で配信中。外周が赤く光り、「配信中」の文字が左から右へ流れる</small>
+				</div>
+				<div class="state is-tw">
+					<span class="ring"></span>
+					<span class="label">配信中</span>
+					<small>Twitch で配信中。外周が紫。ほかは YouTube と同じ</small>
+				</div>
+			</div>
+			<ul class="plain">
+				<li>状態は <code>/api/live</code>（Cloudflare Worker の Cron が更新）を、開いたときと 2 分おきに読む。読めないときはオフライン扱い。</li>
+				<li>開発サーバーでは <code>?live=youtube</code> / <code>?live=twitch</code> で配信中の見た目を確認できる。</li>
+			</ul>
+
+			<h3>画面の要素を隠す（④の最後のボタン）</h3>
+			<p>スマホではメニューの下部にあるボタンから使う。押すとメニューを閉じてから背景だけの表示にし、戻したあとはメニューボタンにフォーカスを戻す。</p>
+			<div class="table-wrap">
+				<table>
+					<thead><tr><th>状態</th><th>見えるもの</th><th>戻し方</th></tr></thead>
+					<tbody>
+						<tr><td>通常</td><td>①〜⑦すべて</td><td>—</td></tr>
+						<tr><td>背景だけ</td><td>②だけ（ヘッダーも隠す。0.3 秒でフェード）</td><td>画面のどこかを押す、またはキーを押す。その操作はリンクなどには伝えない</td></tr>
+					</tbody>
+				</table>
+			</div>
+
+			<h3>カルーセル（⑤）</h3>
+			<div class="table-wrap">
+				<table>
+					<thead><tr><th>きっかけ</th><th>動き</th></tr></thead>
+					<tbody>
+						<tr><td>時間（<code>carousel_interval</code> 秒、今は 6）</td><td>次の内容へフェードで切り替え（0.8 秒）</td></tr>
+						<tr><td>指で左へスライド（40px 以上）</td><td>次の内容へ。自動切り替えの時間はそこから数え直す</td></tr>
+						<tr><td>指で右へスライド（40px 以上）</td><td>前の内容へ</td></tr>
+						<tr><td>スライド直後のタップ</td><td>リンク先へは移動しない</td></tr>
+						<tr><td>マウスを乗せる・フォーカス・タブを裏にする</td><td>自動切り替えを止める</td></tr>
+					</tbody>
+				</table>
+			</div>
+		</section>
+
+		<!-- 8. データ -->
+		<section id="data">
+			<h2><span class="num">08</span>データ</h2>
+			<div class="table-wrap">
+				<table>
+					<thead><tr><th>表示するもの</th><th>ファイル</th><th>項目</th></tr></thead>
+					<tbody>
+						<tr><td>サイト名・非公式表記・©</td><td class="mono">src/data/site.yaml</td><td class="mono">name / disclaimer / copyright</td></tr>
+						<tr><td>SNS・所属事務所</td><td class="mono">src/data/profile.yaml</td><td class="mono">sns / agency</td></tr>
+						<tr><td>配信状況アイコン</td><td class="mono">src/data/home.yaml</td><td class="mono">live_icon</td></tr>
+						<tr><td>カルーセル</td><td class="mono">src/data/home.yaml</td><td class="mono">carousel_interval / carousel[label, title, text, image, url]</td></tr>
+						<tr><td>NEWS 3件</td><td class="mono">src/content/news/*.md</td><td class="mono">title / date / category（新しい順）</td></tr>
+						<tr><td>配信中かどうか</td><td class="mono">/api/live</td><td class="mono">{ live, platform, url }</td></tr>
+					</tbody>
+				</table>
+			</div>
+			<h3>この設計書で抜いた画像（公開前に差し替えるもの）</h3>
+			<div class="table-wrap">
+				<table>
+					<thead><tr><th>場所</th><th>今のファイル</th><th>差し替え先</th></tr></thead>
+					<tbody>
+						<tr><td><span class="badge">2</span> 背景の一枚絵</td><td class="mono">src/assets/home/hero.jpg</td><td>絵師に依頼したイラスト</td></tr>
+						<tr><td><span class="badge">3</span> 配信状況アイコン</td><td class="mono">src/assets/outfits/1st-remake.png</td><td>絵師に依頼した立ち絵（顔の位置をそろえる）</td></tr>
+						<tr><td><span class="badge">5</span> カルーセルの画像</td><td class="mono">src/assets/home/carousel/*.jpg</td><td>公式サムネイル・他のライバーの画像以外の画像（16:9）</td></tr>
+					</tbody>
+				</table>
+			</div>
+		</section>
+
+		<!-- 9. アクセシビリティ -->
+		<section id="a11y">
+			<h2><span class="num">09</span>アクセシビリティ</h2>
+			<ul class="plain">
+				<li>サイト名を見出し（h1）として読み上げ用に置く（画面には出さない）。</li>
+				<li>配信状況アイコンには「如月れん：オフライン」「如月れん：配信中（YouTube で見る）」のような読み上げ用の名前を付ける。</li>
+				<li>アイコンだけのボタン・リンクには、読み上げ用の名前とマウスを乗せたときの説明（title）を付ける。</li>
+				<li>カルーセルの見えていない内容は、読み上げと Tab キーの移動先から外す。</li>
+				<li>OS の「視差効果を減らす」設定では、文字が流れる演出やフェードなどのアニメーションを止める。</li>
+			</ul>
+		</section>
+
+		<!-- 10. 課題 -->
+		<section id="issues">
+			<h2><span class="num">10</span>未決・課題</h2>
+			<div class="table-wrap">
+				<table>
+					<thead><tr><th>項目</th><th>内容</th></tr></thead>
+					<tbody>
+						<tr><td>動きを減らす設定でのカルーセル</td><td>ルールでは「HOME は静止画のみ」だが、今は自動切り替えのタイマーが止まらない（フェードの時間だけ短くなる）。設定がオンのときは自動切り替えを止める対応が必要</td></tr>
+						<tr><td>/api/live</td><td>Worker（worker/index.ts）と3分おきの定期実行は作成済み。公開後に YouTube・Twitch の API キーをシークレットに登録するまではオフライン表示</td></tr>
+						<tr><td>画像の差し替え</td><td>②③⑤はいずれも仮画像（公式画像を含む）。公開前に差し替える</td></tr>
+						<tr><td>HOME のエフェクト</td><td>仕様書にある背景の光・粒子などの演出（CSS 中心）は未実装</td></tr>
+					</tbody>
+				</table>
+			</div>
+		</section>
+	</main>
+</div>

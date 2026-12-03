@@ -91,8 +91,9 @@ sns:
   - { service: x, label: サブ, id: "@sleeping_ren", url: https://x.com/sleeping_ren, about_only: true }
   - { service: youtube, id: "@ren_kisaragi__", url: https://www.youtube.com/@ren_kisaragi__ }
   - { service: twitch, id: ren_kisaragi__, url: https://www.twitch.tv/ren_kisaragi__ }
+# 配信状況の確認先（worker/index.ts が読む）。youtube_channel_id が空・ダミーのときは、上の YouTube の id（ハンドル）から自動で調べる
 live_check:
-  youtube_channel_id: UCxxxxxxxxxxxx
+  youtube_channel_id: ""
   twitch_login: ren_kisaragi__
 
 # ---------- プロフィール：タグ・その他 ----------

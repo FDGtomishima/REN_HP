@@ -1,47 +1,69 @@
 # 年表（節目の配信とビッグイベントのみ）。周年の区切りは profile.yaml の debut から自動計算する
+# streams には元配信のタイトルとURLを書く（埋め込みはしない）
 # achievement には achievements.yaml の id を書く（実績でなければ null）
-- date: "2024-04-01"
-  title: 初配信
-  text: デビュー配信。（ダミー）
-  embeds:
-    - { platform: youtube, id: xxxxxxxxxxx }
+- date: "2020-10-18"
+  title: "初配信"
+  text: "デビュー配信"
+  streams:
+    - { title: "【初配信】如月れんです、どうぞよろしく【ぶいすぽっ！/IBG】", url: https://www.youtube.com/watch?v=e26gXLbw9y4 }
   achievement: null
-- date: "2024-08-15"
-  title: 初の歌枠
-  text: 初めての歌枠配信。（ダミー）
-  embeds: []
+- date: "2020-11-14"
+  title: "収益化記念配信"
+  text: "収益化記念配信"
+  streams:
+    - { title: "【収益化記念】ウッキウキの記念枠【IBG/如月れん】", url: https://www.youtube.com/watch?v=2CJgXbHJJm0 }
   achievement: null
-- date: "2025-04-01"
-  title: 1周年記念配信
-  text: 1周年を記念した配信。（ダミー）
-  embeds:
-    - { platform: youtube, id: yyyyyyyyyyy }
+- date: "2021-02-06"
+  title: "2nd衣装お披露目"
+  text: "新衣装お披露目"
+  streams:
+    - { title: "【雀魂】一位を逃す度に新衣装の差分が公開されていく配信【ぶいすぽ/如月れん】", url: https://www.youtube.com/watch?v=2j_qhxpASk8 }
   achievement: null
-- date: "2025-08-10"
-  title: ○○杯 2025 Summer で優勝
-  text: チーム戦の大会で優勝。（ダミー）
-  embeds:
-    - { platform: twitch, id: "1234567890" }
-  achievement: cup-2025-summer
-- date: "2025-06-01"
-  title: 3D お披露目
-  text: 3D モデルのお披露目配信。（ダミー）
-  embeds:
-    - { platform: youtube, id: zzzzzzzzzzz }
+- date: "2021-05-26"
+  title: "雑談枠"
+  text: "自身の非公式Wikiを充実させるための枠"
+  streams:
+    - { title: "【雑談】私の非公式wikiを充実させるための枠【ぶいすぽ/如月れん】", url: https://www.youtube.com/watch?v=_tD9KbDEddQ }
   achievement: null
-- date: "2025-10-12"
-  title: 耐久配信
-  text: 12 時間の耐久配信。（ダミー）
-  embeds: []
+- date: "2021-07-28"
+  title: "ぶいすぽ花火大会"
+  text: "マイクラのぶいすぽ花火大会を楽しむ配信"
+  streams:
+    - { title: "【マイクラ】 #ぶいすぽ花火大会 のんびり楽しむ枠【ぶいすぽ/如月れん】", url: https://www.youtube.com/watch?v=51bhSVRYKbM }
   achievement: null
-- date: "2026-01-01"
-  title: 新年の歌枠
-  text: 新年最初の歌枠。（ダミー）
-  embeds:
-    - { platform: twitch, id: SomeClipSlug-abc123 }
+- date: "2021-08-22"
+  title: "Vtuber最協決定戦S3"
+  text: "チーム「月面着陸」橘ひなの、空澄セナ、如月れん"
+  streams:
+    - { title: "【Vtuber最協決定戦S3】V最協本番！！月面着陸ｶﾞﾝﾊﾞﾘﾏｽ【ぶいすぽ/如月れん】", url: https://www.youtube.com/watch?v=FcDpapPMHZU }
   achievement: null
-- date: "2026-05-05"
-  title: 2周年記念ライブ
-  text: 2周年を記念したライブ配信。（ダミー）
-  embeds: []
+- date: "2021-08-30"
+  title: "BFJストリーマーカップ"
+  text: "チームメンバー：胡桃のあ、一ノ瀬うるは、兎咲ミミ、如月れん"
+  streams:
+    - { title: "【BFV】BFJストリーマーカップやるぞやるぞやるぞ【ぶいすぽ/如月れん】", url: https://www.youtube.com/watch?v=HbB-v94q3rY }
+  achievement: null
+- date: "2021-09-23"
+  title: "ぶいすぽ学力テスト"
+  text: "司会：白雪レイド　先生：一ノ瀬うるは　企画：如月れん"
+  streams:
+    - { title: "ぶいすぽっ！秋の抜き打ちテスト～抜け出せ学力ブロンズ帯～ #ぶいすぽ学力テスト", url: https://www.youtube.com/watch?v=oHP7u5zHYSY }
+  achievement: null
+- date: "2021-10-18"
+  title: "一周年配信"
+  text: "デビュー一周年記念"
+  streams:
+    - { title: "【一周年】のんびりしてたら一年経ってた【ぶいすぽ/如月れん】", url: https://www.youtube.com/watch?v=X53sp6bb2Ic }
+  achievement: null
+- date: "2021-11-03"
+  title: "3rd衣装お披露目"
+  text: "新衣装お披露目"
+  streams:
+    - { title: "【#如月れん新衣装】リスナーが見本を見ずパズルを完成させたら新衣装が公開される配信【ぶいすぽ/如月れん】", url: https://www.youtube.com/watch?v=KcHOZCmjxi4 }
+  achievement: null
+- date: "2022-01-16"
+  title: "CRカップ"
+  text: "チームメンバー：Zeder、胡桃のあ、如月れん、Astell"
+  streams:
+    - { title: "【CRカップ】4人で勝つ！ #ZNRWIN 【ぶいすぽ/如月れん】", url: https://www.youtube.com/watch?v=tLAe6K1yLAE }
   achievement: null

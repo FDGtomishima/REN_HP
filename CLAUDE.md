@@ -39,12 +39,12 @@ HOME / ABOUT / NEWS / HISTORY / ACHIEVEMENTS / MUSIC / CONTACT
 ## ルール
 - ライブラリは npm で導入し、CDN は使わない
 - prefers-reduced-motion ではアニメーションを止める（HOME は静止画のみ）
-- HISTORY は縦の年表のみ（年は YEAR1・YEAR2… のドロップダウン、項目のある月ごとに左右交互。立ち絵に動きは付けない）
+- HISTORY は縦の年表のみ（画像なし。年は左側に固定した YEAR1・YEAR2… のリスト、年表は左に月・右に詳細。配信は埋め込まず元配信のタイトルをリンク）
 - フッターの SNS はライバー本人の SNS（profile.yaml）
-- HOME はスクロールしない1画面（フッターなし。右上に配信状況と SNS、左下にカルーセル、右下に NEWS 3件）
+- HOME はスクロールしない1画面（フッターなし。右上に配信状況と SNS、左下にカルーセル、右下に NEWS 3件）。スマホだけは NEWS を最初の画面の下に置き、スクロールで出す。スマホでは右上は配信状況のアイコンだけにし、SNS などのリンクはメニューの下部に置く。カルーセルはスマホで指でスライドできる
 - スマホ表示にも対応する（スマホでは重い演出を簡易版に）
 - HOME に初期ロード演出は入れない
-- 配信の埋め込みはクリックで読み込む（YouTube は youtube-nocookie.com、Twitch は parent に公開先ドメイン）
+- 配信は埋め込まず、元配信へのリンクで案内する
 - View Transitions 使用時は GSAP / ScrollTrigger をページ遷移ごとに破棄・再初期化する
 - 多言語対応（英語・中国語）は後日検討。今は日本語のみで作る
 - APIキーなどの秘密情報はコードに書かない（Worker のシークレットで管理）
@@ -53,3 +53,5 @@ HOME / ABOUT / NEWS / HISTORY / ACHIEVEMENTS / MUSIC / CONTACT
 ## コマンド
 - 開発サーバー：npm run dev
 - ビルド確認：npm run build
+- Worker（/api/live・定期実行）を手元で確認：npm run worker:dev（手順は docs/deploy.md）
+- 公開：npm run deploy（通常は GitHub 連携の自動デプロイ）

@@ -1,0 +1,5 @@
+# ローカルで wrangler dev を動かすときの秘密情報の見本
+# このファイルを .dev.vars にコピーして値を入れる（.dev.vars は Git に入れない）
+YOUTUBE_API_KEY=
+TWITCH_CLIENT_ID=
+TWITCH_CLIENT_SECRET=

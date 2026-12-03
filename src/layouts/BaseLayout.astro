@@ -19,6 +19,8 @@ interface Props {
 	hideFooter?: boolean;
 	/** ヘッダーの SNS アイコンを出さないか（HOME は右上に SNS を置くので出さない） */
 	hideHeaderSns?: boolean;
+	/** スマホのメニュー下部に、HOME 右上のリンク（SNS・所属事務所・画面の要素を隠すボタン）を置くか */
+	homeMenuLinks?: boolean;
 }
 
 const {
@@ -28,6 +30,7 @@ const {
 	transparentHeader = false,
 	hideFooter = false,
 	hideHeaderSns = false,
+	homeMenuLinks = false,
 } = Astro.props;
 const site = await getSite();
 const pageTitle = title ? `${title} | ${site.name}` : site.name;
@@ -62,7 +65,7 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : un
 		<ClientRouter />
 	</head>
 	<body>
-		<Header siteName={site.shortName} transparent={transparentHeader} hideSns={hideHeaderSns} />
+		<Header siteName={site.shortName} transparent={transparentHeader} hideSns={hideHeaderSns} homeLinks={homeMenuLinks} />
 		<main>
 			<slot />
 		</main>

@@ -134,9 +134,8 @@ const history = defineCollection({
 		date: dateString,
 		title: z.string(),
 		text: z.string(),
-		embeds: z
-			.array(z.object({ platform: z.enum(['youtube', 'twitch']), id: z.string() }))
-			.default([]),
+		/** 元配信（配信タイトルとURL。押すと配信ページへ移動する） */
+		streams: z.array(z.object({ title: z.string(), url: z.url() })).default([]),
 		/** achievements.yaml の id（実績でなければ null） */
 		achievement: z.string().nullable().default(null),
 	}),

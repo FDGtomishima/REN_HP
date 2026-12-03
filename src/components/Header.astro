@@ -3,9 +3,10 @@
 // 画面幅が狭いときはハンバーガーメニューにまとめる
 import { Image } from 'astro:assets';
 import SnsLinks from './SnsLinks.astro';
+import SnsIcon from './SnsIcon.astro';
 import logo from '../assets/logo.png';
 import { NAV_ITEMS, isCurrentPath } from '../lib/nav';
-import { pickHeaderSns } from '../lib/sns';
+import { pickHeaderSns, SNS_LABELS } from '../lib/sns';
 import { getProfile } from '../lib/site';
 
 interface Props {
@@ -14,9 +15,14 @@ interface Props {
 	transparent?: boolean;
 	/** true のとき右の SNS アイコンを出さない（HOME は画面右上に別で置く） */
 	hideSns?: boolean;
+	/**
+	 * true のとき、スマホのメニュー下部に HOME 右上のリンク（X・YouTube・Twitch・所属事務所・画面の要素を隠すボタン）を置く。
+	 * HOME のスマホ表示では右上に配信状況のアイコンだけを残し、ほかのリンクはここへ移す
+	 */
+	homeLinks?: boolean;
 }
 
-const { siteName, transparent = false, hideSns = false } = Astro.props;
+const { siteName, transparent = false, hideSns = false, homeLinks = false } = Astro.props;
 const profile = await getProfile();
 const sns = pickHeaderSns(profile.sns);
 
@@ -55,6 +61,53 @@ const navItems = NAV_ITEMS;
 					<div class="sns">
 						<SnsLinks items={sns} iconOnly />
 					</div>
+				)
+			}
+			{
+				homeLinks && (
+					<ul class="home-links" aria-label="SNS とリンク">
+						{sns.map((s) => (
+							<li>
+								<a class="home-link" href={s.url} target="_blank" rel="noopener noreferrer" title={SNS_LABELS[s.service]}>
+									<SnsIcon service={s.service} size={20} />
+									<span class="visually-hidden">{SNS_LABELS[s.service]}</span>
+								</a>
+							</li>
+						))}
+						<li>
+							{/* 所属事務所：公式ロゴは使わず汎用の建物アイコン */}
+							<a
+								class="home-link"
+								href={profile.agency.url}
+								target="_blank"
+								rel="noopener noreferrer"
+								title={`所属事務所（${profile.agency.name}）`}
+							>
+								<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+									<path d="M4 21V5l8-3 8 3v16h-6v-5h-4v5H4Zm4-12h2V7H8v2Zm6 0h2V7h-2v2Zm-6 4h2v-2H8v2Zm6 0h2v-2h-2v2Z" />
+								</svg>
+								<span class="visually-hidden">所属事務所（{profile.agency.name}）</span>
+							</a>
+						</li>
+						<li>
+							{/* 押すとメニューを閉じて背景だけの表示にする（処理は HOME 側） */}
+							<button type="button" class="home-link" data-hide-ui title="背景だけを表示する">
+								<svg
+									viewBox="0 0 24 24"
+									width="20"
+									height="20"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									aria-hidden="true"
+								>
+									<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a12 12 0 0 1-2.6 3.6M6.5 6.6A12 12 0 0 0 2 12c1 2.5 5 7 10 7a9.7 9.7 0 0 0 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+								</svg>
+								<span class="visually-hidden">背景だけを表示する（もう一度画面を押すと戻ります）</span>
+							</button>
+						</li>
+					</ul>
 				)
 			}
 		</div>
@@ -190,6 +243,11 @@ const navItems = NAV_ITEMS;
 		display: none;
 	}
 
+	/* HOME のリンク：スマホのメニューの中だけで出す */
+	.home-links {
+		display: none;
+	}
+
 	/* 画面幅が狭いとき：ハンバーガーメニュー */
 	@media (max-width: 959px) {
 		.inner {
@@ -308,6 +366,48 @@ const navItems = NAV_ITEMS;
 
 		.sns {
 			justify-self: auto;
+		}
+	}
+
+	/* スマホ：メニューの下部に HOME 右上のリンクを丸いボタンで並べる */
+	@media (max-width: 767px) {
+		/* メニューは中央、リンクは画面の下部に置く（間の余白で高さを吸収する） */
+		.menu:has(.home-links) .nav {
+			margin-top: auto;
+		}
+
+		.home-links {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: center;
+			gap: 12px;
+			width: min(100% - 32px, 320px);
+			margin: auto 0 0;
+			padding: 20px 0 calc(32px + env(safe-area-inset-bottom, 0px));
+			border-top: 1px solid var(--color-line);
+			list-style: none;
+		}
+
+		.home-link {
+			display: grid;
+			place-items: center;
+			width: 44px;
+			height: 44px;
+			padding: 0;
+			border: 1px solid var(--color-line);
+			border-radius: 50%;
+			background: var(--color-surface);
+			color: var(--color-text);
+			cursor: pointer;
+			transition:
+				background-color 0.2s,
+				color 0.2s;
+		}
+
+		.home-link:hover,
+		.home-link:focus-visible {
+			background: #be2152;
+			color: #fff;
 		}
 	}
 </style>

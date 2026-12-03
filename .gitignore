@@ -22,3 +22,8 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# Cloudflare Workers（ローカル開発用の秘密情報と作業ファイル）
+.dev.vars*
+!.dev.vars.example
+.wrangler/

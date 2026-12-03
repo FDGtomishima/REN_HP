@@ -1,25 +1,24 @@
 # HOME の設定（配信状況のアイコン・左下のカルーセル）
-# 注意：live_icon・カルーセルの画像は運営者の判断で仮に使用している公式の立ち絵。公開前に絵師へ依頼したイラストへ差し替えること
+# 注意：live_icon は運営者の判断で仮に使用している公式の立ち絵、カルーセルの画像は公式の配信・動画のサムネイル（他のライバーが写っているものを含む）。
+# ガイドラインでは公式画像・他のライバーの画像は使用不可のため、公開前に差し替えること
 
 # 右上の配信状況アイコンに使う画像（src/assets/ からの相対パス。顔のあたりを丸く切り抜いて表示する）
 live_icon: outfits/1st-remake.png
 
 # 左下のカルーセル（3つ）。自動で入れ替わる（左右のボタンはなし）
-# image は src/assets/ からの相対パス（任意）。url を書くと押したときにそのページへ移動する
+# image は src/assets/ からの相対パス（任意。16:9 のサムネイルを枠いっぱいに表示する）
+# url を書くと押したときにそのページへ移動する（外部サイトは新しいタブで開く）
 carousel_interval: 6 # 入れ替わるまでの秒数
 carousel:
-  - label: NEW OUTFIT
-    title: 初期衣装リメイクお披露目
-    text: 2026年8月17日にお披露目された新衣装。（ダミー）
-    image: outfits/1st-remake.png
-    url: /about/
-  - label: AMBASSADOR
-    title: SFL公式応援アンバサダー
-    text: 2025年から SFL 公式応援アンバサダーとして活動中。（ダミー）
-    image: outfits/5th.png
-    url: /about/#ambassador
-  - label: HISTORY
-    title: 配信の歩み
-    text: デビューからの節目の配信を年表にまとめています。（ダミー）
-    image: outfits/1st.png
-    url: /history/
+  - label: オリジナルMV
+    title: 「Slow Bloom」
+    image: home/carousel/slow-bloom.jpg
+    url: https://www.youtube.com/watch?v=UtZs3k8CVno
+  - label: 【3Dスト6れん習会】
+    title: 【SF6】3Dで対戦会をやってみよう！
+    image: home/carousel/sf6-renshukai.jpg
+    url: https://www.youtube.com/watch?v=ZeMXF8ofP_c
+  - label: 6周年配信
+    title: "#如月れん6周年"
+    image: home/carousel/6th-anniversary.jpg
+    url: https://www.youtube.com/watch?v=wDw7IEt7yOc

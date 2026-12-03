@@ -9,12 +9,18 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "deploy": "astro build && wrangler deploy",
+    "worker:dev": "astro build && wrangler dev --test-scheduled",
+    "worker:types": "wrangler types worker/worker-configuration.d.ts"
   },
   "dependencies": {
     "astro": "^7.4.12",
     "gsap": "^3.15.1",
     "simple-icons": "^16.38.1",
     "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "wrangler": "^4.170.0"
   }
 }

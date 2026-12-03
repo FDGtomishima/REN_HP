@@ -1,0 +1,30 @@
+// Cloudflare Workers の設定（サイトの静的配信・/api/live・配信状況の定期確認を1つの Worker にまとめる）
+// 秘密情報（API キー）はここに書かず、Worker のシークレットに登録する（docs/deploy.md を参照）
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "ren-homepage",
+	"main": "worker/index.ts",
+	"compatibility_date": "2026-11-15",
+
+	// Astro のビルド結果をそのまま配信する。/api/live など dist/ にないパスだけが worker/index.ts に届く
+	"assets": {
+		"directory": "./dist",
+		"binding": "ASSETS",
+	},
+
+	// 配信状況の保存先。id を書かなければ、初回のデプロイで自動的に作られる
+	"kv_namespaces": [{ "binding": "LIVE" }],
+
+	// 配信状況の確認：3分おき（YouTube のクォータ・KV の書き込み回数とも無料枠に収まる）
+	"triggers": {
+		"crons": ["*/3 * * * *"],
+	},
+
+	// worker/index.ts から src/data/profile.yaml を文字列として読み込む
+	"rules": [{ "type": "Text", "globs": ["**/*.yaml"], "fallthrough": true }],
+
+	// ダッシュボードでログ（確認の失敗など）を見られるようにする
+	"observability": {
+		"enabled": true,
+	},
+}

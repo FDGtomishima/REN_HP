@@ -3,8 +3,9 @@
 // - 背景：一枚絵を画面いっぱいに敷く（初期ロード演出は入れない）
 // - 右上：配信状況のアイコン（配信中は外周を YouTube＝赤・Twitch＝紫にし「配信中」の文字を左から右へ流す）
 //         その下に X・YouTube・Twitch・所属事務所のリンクと、画面の要素を隠すボタン
-// - 左下：カルーセル（3つの内容が1つの四角の中で自動で入れ替わる。左右のボタンはなし）
-// - 右下：NEWS（最新3件）
+//         （スマホではアイコンだけを残し、リンクとボタンはハンバーガーメニューの下部へ移す）
+// - 左下：カルーセル（3つの内容が1つの四角の中で自動で入れ替わる。左右のボタンはなし。スマホは指で左右にスライドできる）
+// - 右下：NEWS（最新3件）。スマホでは最初の画面に入れず、スクロールすると出てくる
 // - 最下部：非公式表記（フッターの代わり）
 import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -30,7 +31,7 @@ const channelOf = (service: string) => profile.sns.find((s) => s.service === ser
 const year = new Date().getFullYear();
 ---
 
-<BaseLayout transparentHeader hideFooter hideHeaderSns>
+<BaseLayout transparentHeader hideFooter hideHeaderSns homeMenuLinks>
 	<h1 class="visually-hidden">{site.name}</h1>
 
 	<div class="home">
@@ -39,6 +40,8 @@ const year = new Date().getFullYear();
 			<Image class="hero-image" src={heroImage} alt="" loading="eager" fetchpriority="high" sizes="100vw" />
 		</div>
 
+		{/* スマホで最初の1画面に収める部分（配信状況・カルーセル・非公式表記）。PC では枠を作らず、そのまま並べる */}
+		<div class="first-screen">
 		{/* ---------- 右上：配信状況と SNS ---------- */}
 		<aside
 			class="status ui"
@@ -115,10 +118,14 @@ const year = new Date().getFullYear();
 			{
 				home.carousel.map((slide, i) => {
 					const Tag = slide.url ? 'a' : 'div';
+					// YouTube などの外部サイトは新しいタブで開く
+					const external = slide.url?.startsWith('http');
 					return (
 						<Tag
 							class:list={['slide', { 'is-active': i === 0 }]}
 							href={slide.url}
+							target={external ? '_blank' : undefined}
+							rel={external ? 'noopener noreferrer' : undefined}
 							data-slide
 							aria-roledescription="スライド"
 							aria-label={`${i + 1} / ${home.carousel.length}`}
@@ -126,7 +133,13 @@ const year = new Date().getFullYear();
 							tabindex={i === 0 ? undefined : -1}
 						>
 							{slide.image && (
-								<Image class="slide-image" src={getAsset(slide.image)} alt="" widths={[300, 600]} sizes="300px" />
+								<Image
+										class="slide-image"
+										src={getAsset(slide.image)}
+										alt=""
+										widths={[320, 640]}
+										sizes="(max-width: 767px) 100vw, 300px"
+									/>
 							)}
 							<span class="slide-body">
 								{slide.label && <span class="slide-label">{slide.label}</span>}
@@ -143,7 +156,15 @@ const year = new Date().getFullYear();
 			</span>
 		</section>
 
-		{/* ---------- 右下：NEWS ---------- */}
+		{/* ---------- 最下部：非公式表記（フッターの代わり） ---------- */}
+		<p class="home-note ui">
+			<span>{site.disclaimer}</span>
+			<a href="/contact/#privacy">プライバシーポリシー</a>
+			<small>&copy; {year} {site.copyright}</small>
+		</p>
+		</div>
+
+		{/* ---------- 右下：NEWS（スマホでは最初の画面の下。スクロールすると出てくる） ---------- */}
 		<section class="home-news ui" aria-labelledby="home-news-heading">
 			<div class="home-news-head">
 				<h2 id="home-news-heading" class="home-news-heading">NEWS</h2>
@@ -151,13 +172,6 @@ const year = new Date().getFullYear();
 			</div>
 			<NewsCards posts={latestNews} compact />
 		</section>
-
-		{/* ---------- 最下部：非公式表記（フッターの代わり） ---------- */}
-		<p class="home-note ui">
-			<span>{site.disclaimer}</span>
-			<a href="/contact/#privacy">プライバシーポリシー</a>
-			<small>&copy; {year} {site.copyright}</small>
-		</p>
 	</div>
 </BaseLayout>
 
@@ -214,7 +228,7 @@ const year = new Date().getFullYear();
 		}
 	}
 
-	/** カルーセル：一定時間ごとに次の内容へ。マウスを乗せている間・フォーカス中・タブが裏にあるときは止める */
+	/** カルーセル：一定時間ごとに次の内容へ。指で左右にスライドしても切り替わる。マウスを乗せている間・フォーカス中・タブが裏にあるときは止める */
 	function setupCarousel(root: HTMLElement) {
 		const slides = [...root.querySelectorAll<HTMLElement>('[data-slide]')];
 		const dots = [...root.querySelectorAll<HTMLElement>('[data-dot]')];
@@ -240,20 +254,67 @@ const year = new Date().getFullYear();
 			dots.forEach((d, i) => d.classList.toggle('is-active', i === index));
 		};
 
+		// 指で左右にスライドして切り替える（マウスはリンクのドラッグと紛れるので対象外）
+		const SWIPE_PX = 40;
+		let startX: number | null = null;
+		let startY = 0;
+		let swiped = false;
+		root.addEventListener('pointerdown', (e) => {
+			if (e.pointerType === 'mouse') return;
+			startX = e.clientX;
+			startY = e.clientY;
+			swiped = false;
+		});
+		root.addEventListener('pointerup', (e) => {
+			if (startX === null) return;
+			const dx = e.clientX - startX;
+			const dy = e.clientY - startY;
+			startX = null;
+			// 横方向に一定以上動かしたときだけ切り替える（縦のスクロールとは区別する）
+			if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(dy)) return;
+			swiped = true;
+			show((index + (dx < 0 ? 1 : -1) + slides.length) % slides.length);
+			restart();
+		});
+		root.addEventListener('pointercancel', () => (startX = null));
+		// スライドした直後のタップ扱いでリンク先へ移動しないようにする
+		root.addEventListener(
+			'click',
+			(e) => {
+				if (swiped) {
+					e.preventDefault();
+					swiped = false;
+				}
+			},
+			true,
+		);
+
 		root.addEventListener('mouseenter', () => (paused = true));
 		root.addEventListener('mouseleave', () => (paused = false));
 		root.addEventListener('focusin', () => (paused = true));
 		root.addEventListener('focusout', () => (paused = false));
 
-		carouselTimer = window.setInterval(() => {
-			if (!paused && !document.hidden) show((index + 1) % slides.length);
-		}, interval);
+		// 自動切り替え。スライドで切り替えたときは、そこから数え直す
+		const restart = () => {
+			window.clearInterval(carouselTimer);
+			carouselTimer = window.setInterval(() => {
+				if (!paused && !document.hidden) show((index + 1) % slides.length);
+			}, interval);
+		};
+		restart();
 	}
 
-	/** 画面の要素を隠して背景だけにする。画面のどこかを押す（またはキーを押す）と元に戻す */
+	/**
+	 * 画面の要素を隠して背景だけにする。画面のどこかを押す（またはキーを押す）と元に戻す。
+	 * ボタンは右上（PC・タブレット）とメニューの下部（スマホ）の2か所にある
+	 */
 	function setupHideUi(button: HTMLButtonElement) {
 		button.addEventListener('click', (e) => {
 			e.stopPropagation();
+			// メニューの中のボタンなら、先にメニューを閉じる
+			const menuButton = document.querySelector<HTMLButtonElement>('.site-header .menu-button');
+			const fromMenu = !!button.closest('.menu');
+			if (fromMenu && menuButton?.getAttribute('aria-expanded') === 'true') menuButton.click();
 			const html = document.documentElement;
 			html.classList.add('is-ui-hidden');
 
@@ -262,7 +323,8 @@ const year = new Date().getFullYear();
 				document.removeEventListener('click', onRestore, true);
 				document.removeEventListener('keydown', onRestore, true);
 				restoreUi = null;
-				button.focus({ preventScroll: true });
+				// メニューの中のボタンは閉じたメニューの中にあるので、メニューボタンへフォーカスを戻す
+				(fromMenu && menuButton ? menuButton : button).focus({ preventScroll: true });
 			};
 			const onRestore = (ev: Event) => {
 				// 戻すための操作がリンクなどに伝わらないようにする
@@ -295,8 +357,7 @@ const year = new Date().getFullYear();
 		const carousel = document.querySelector<HTMLElement>('[data-carousel]');
 		if (carousel) setupCarousel(carousel);
 
-		const hideButton = document.querySelector<HTMLButtonElement>('[data-hide-ui]');
-		if (hideButton) setupHideUi(hideButton);
+		document.querySelectorAll<HTMLButtonElement>('[data-hide-ui]').forEach(setupHideUi);
 	});
 
 	document.addEventListener('astro:before-swap', cleanup);
@@ -322,6 +383,11 @@ const year = new Date().getFullYear();
 		/* 右と下は NEWS を端に付けるため余白なし */
 		padding: calc(var(--header-height) + 16px) 0 0 clamp(16px, 3vw, 40px);
 		color: #fff;
+	}
+
+	/* PC・タブレットでは枠を作らず、中身を .home のグリッドにそのまま並べる */
+	.first-screen {
+		display: contents;
 	}
 
 	/* 背景の一枚絵：画面に固定して敷く */
@@ -510,6 +576,8 @@ const year = new Date().getFullYear();
 		background: linear-gradient(160deg, #e0457a, var(--home-accent) 55%, #6d0f30);
 		box-shadow: 0 8px 28px rgb(0 0 0 / 0.35);
 		overflow: hidden;
+		/* 縦のスクロールはそのまま、横の動きはスライドの切り替えに使う */
+		touch-action: pan-y;
 	}
 
 	.slide {
@@ -530,45 +598,50 @@ const year = new Date().getFullYear();
 		visibility: visible;
 	}
 
-	/* 横長の枠：右に画像、左に文字 */
+	/* 画像（16:9 のサムネイル）は枠いっぱいに敷く */
 	.slide :global(.slide-image) {
 		position: absolute;
-		right: 0;
-		bottom: 0;
-		width: auto;
+		inset: 0;
+		width: 100%;
 		height: 100%;
+		object-fit: cover;
+		transition: scale 0.4s;
 	}
 
-	/* 文字は左側に置き、画像に重なっても読めるよう左から暗いグラデーションを敷く */
+	a.slide:hover :global(.slide-image),
+	a.slide:focus-visible :global(.slide-image) {
+		scale: 1.04;
+	}
+
+	/* 文字は下端に置き、画像に重なっても読めるよう下から暗いグラデーションを敷く（右下は印のぶん空ける） */
 	.slide-body {
 		position: absolute;
-		inset: 0 auto 0 0;
+		inset: auto 0 0;
 		display: grid;
-		align-content: end;
-		gap: 2px;
-		width: 66%;
-		padding: 12px 8px 26px 16px;
-		background: linear-gradient(to right, rgb(0 0 0 / 0.6) 60%, rgb(0 0 0 / 0));
+		gap: 0;
+		padding: 28px 60px 9px 12px;
+		background: linear-gradient(to top, rgb(0 0 0 / 0.78) 45%, rgb(0 0 0 / 0));
+		text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
 	}
 
 	.slide-label {
 		font-size: 0.6875rem;
 		font-weight: 700;
-		letter-spacing: 0.16em;
-		opacity: 0.85;
+		letter-spacing: 0.08em;
+		opacity: 0.9;
 	}
 
-	/* 枠が低いので、タイトルと文は2行までにする */
+	/* 画像を隠さないよう、ラベル・タイトル・文は1行ずつにする */
+	.slide-label,
 	.slide-title,
 	.slide-text {
-		display: -webkit-box;
 		overflow: hidden;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
+		white-space: nowrap;
+		text-overflow: ellipsis;
 	}
 
 	.slide-title {
-		font-size: 0.9375rem;
+		font-size: 0.875rem;
 		font-weight: 700;
 		line-height: 1.4;
 	}
@@ -586,8 +659,8 @@ const year = new Date().getFullYear();
 
 	.dots {
 		position: absolute;
-		left: 16px;
-		bottom: 11px;
+		right: 12px;
+		bottom: 14px;
 		display: flex;
 		gap: 6px;
 	}
@@ -666,8 +739,9 @@ const year = new Date().getFullYear();
 		color: inherit;
 	}
 
-	/* 画面の高さが低い PC：SNS などのアイコンを横に並べて、右下の NEWS と重ならないようにする */
-	@media (min-width: 768px) and (max-height: 880px) {
+	/* 画面の高さがかなり低い PC（790px 未満）だけ、SNS などのアイコンを横に並べて右下の NEWS と重ならないようにする。
+	   それ以外（1280×800 など）は右端に縦1列で並べる */
+	@media (min-width: 768px) and (max-height: 789px) {
 		.status {
 			width: auto;
 		}
@@ -688,21 +762,27 @@ const year = new Date().getFullYear();
 		}
 	}
 
-	/* ---------- スマホ：右上に配信状況、下にカルーセルと NEWS を縦に並べる（画面より長ければスクロール） ---------- */
+	/* ---------- スマホ：最初の1画面に配信状況・カルーセル・非公式表記、その下（スクロールで出てくる位置）に NEWS ---------- */
 	@media (max-width: 767px) {
 		.home {
-			grid-template-columns: minmax(0, 1fr);
-			grid-template-rows: auto minmax(80px, 1fr) auto auto auto;
+			display: block;
+			/* NEWS は画面の左右・下端いっぱいに付ける */
+			padding-inline: 16px;
+			padding-bottom: 0;
+		}
+
+		/* ヘッダーの下から画面の下端までを1画面ぶんとして使う */
+		.first-screen {
+			display: grid;
+			grid-template-rows: auto minmax(80px, 1fr) auto auto;
 			grid-template-areas:
 				'status'
 				'.'
 				'carousel'
-				'note'
-				'news';
+				'note';
 			gap: 16px;
-			/* NEWS は画面の左右・下端いっぱいに付ける */
-			padding-inline: 16px;
-			padding-bottom: 0;
+			min-height: calc(100svh - var(--header-height) - 16px);
+			padding-bottom: 16px;
 		}
 
 		.status {
@@ -717,20 +797,16 @@ const year = new Date().getFullYear();
 			height: 64px;
 		}
 
-		.round-button {
-			width: 40px;
-			height: 40px;
+		/* リンクとボタンはメニューの下部へ移したので、ここではアイコンだけを出す */
+		.status-links {
+			display: none;
 		}
 
 		.carousel {
 			justify-self: stretch;
 			width: 100%;
-			aspect-ratio: 16 / 5;
-		}
-
-		/* スマホでは枠がさらに低いので短い文は出さない */
-		.slide-text {
-			display: none;
+			/* サムネイルが見えるよう PC と同じ横長の比率にする */
+			aspect-ratio: 2 / 1;
 		}
 
 		.home-note {
@@ -738,7 +814,6 @@ const year = new Date().getFullYear();
 		}
 
 		.home-news {
-			justify-self: stretch;
 			width: auto;
 			margin-inline: -16px;
 			border-radius: 12px 12px 0 0;
